@@ -1,9 +1,12 @@
 import os
 import re
+import pandas as pd
+import nltk
+from nltk.stem import WordNetLemmatizer
 import streamlit as st
 from PIL import Image
 
-# Safe import for OCR (won't crash if pytesseract isn't installed yet)
+# Safe import for OCR
 try:
     import pytesseract
     OCR_AVAILABLE = True
@@ -369,34 +372,164 @@ div[class*="st-key-story_btn_"] div[data-testid="stButton"] {
 
 
 # ==============================================================================
-# 2. BACKEND PLACEHOLDER + IMAGE OCR HELPER
+# 2. REAL HYBRID NLP BACKEND (FROM JUPYTER NOTEBOOK) + IMAGE OCR HELPER
 # ==============================================================================
-MOCK_SLANG_DICT = {
-    "xleh": "tidak boleh", "takleh": "tidak boleh", "mcm": "macam",
-    "dgn": "dengan", "yg": "yang", "utk": "untuk", "sgt": "sangat",
-    "mmg": "memang", "tggu": "tunggu", "smlm": "semalam", "arini": "hari ini",
-    "saye": "saya", "nak": "hendak", "tak": "tidak", "dah": "sudah",
-    "kat": "dekat", "je": "sahaja", "tapi": "tetapi", "pls": "please",
-    "tmr": "tomorrow", "gonna": "going to", "dunno": "do not know",
-    "japgi": "sekejap lagi", "skali": "sekali", "sbb": "sebab",
-}
+PARTICLES = {"lah", "la", "meh", "lor", "hor", "weh", "kan"}
 
-def lemmatise_word(word: str) -> str:
-    w = word.lower().strip()
-    w = re.sub(r"([a-z]+)2$", r"\1", w)
-    w = re.sub(r"(.)\1{2,}", r"\1", w)
-    if w in MOCK_SLANG_DICT:
-        return MOCK_SLANG_DICT[w]
-    if w.endswith("ing") and len(w) > 4:
-        return w[:-3]
-    if w.startswith("me") and len(w) > 5:
-        return w[2:]
-    return w
+@st.cache_resource
+def load_nlp_resources():
+    # 1. Load English & Rojak Excel Dictionaries
+    english_map = {}
+    rojak_map = {}
+
+    if os.path.exists("english_word_lemma.xlsx"):
+        df_eng = pd.read_excel("english_word_lemma.xlsx")
+        english_map = dict(zip(
+            df_eng["original"].astype(str).str.lower().str.strip(),
+            df_eng["lemma"].astype(str).str.lower().str.strip()
+        ))
+
+    if os.path.exists("rojak_word_lemma.xlsx"):
+        df_roj = pd.read_excel("rojak_word_lemma.xlsx")
+        rojak_map = dict(zip(
+            df_roj["original"].astype(str).str.lower().str.strip(),
+            df_roj["lemma"].astype(str).str.lower().str.strip()
+        ))
+
+    # Add high-frequency base words & shortforms (from notebook)
+    rojak_map.update({
+        "aku": "aku", "pun": "pun", "la": "lah", "macam": "macam",
+        "orang": "orang", "kat": "dekat", "kau": "kau", "masa": "masa",
+        "mak": "mak", "suka": "suka"
+    })
+    english_map.update({"and": "and", "so": "so", "i": "i"})
+
+    # 2. Initialize NLTK WordNetLemmatizer
+    wnl = None
+    try:
+        nltk.data.find("corpora/wordnet")
+        wnl = WordNetLemmatizer()
+    except LookupError:
+        try:
+            nltk.download("wordnet", quiet=True)
+            nltk.download("omw-1.4", quiet=True)
+            wnl = WordNetLemmatizer()
+        except Exception:
+            wnl = None
+
+    return english_map, rojak_map, wnl
+
+english_map, rojak_map, wnl = load_nlp_resources()
+
+
+def get_nltk_lemma(word: str) -> str:
+    if wnl is None:
+        return word
+    try:
+        for pos in ["v", "n", "a"]:
+            lemma = wnl.lemmatize(word, pos=pos)
+            if lemma != word:
+                return lemma
+    except Exception:
+        pass
+    return word
+
+
+def stem_malay_word(word: str, dictionary: dict = None) -> str:
+    if len(word) <= 3:
+        return word
+
+    def check_dict(w):
+        return dictionary.get(w, None) if dictionary else None
+
+    match = check_dict(word)
+    if match:
+        return match
+
+    prefixes = [
+        ("meny", "s"), ("mem", "p"), ("men", "t"), ("meng", "k"),
+        ("peny", "s"), ("pem", "p"), ("pen", "t"), ("peng", "k"),
+        ("mem", ""),   ("men", ""),   ("meng", ""),  ("pem", ""),
+        ("pen", ""),   ("peng", ""),  ("ber", ""),   ("ter", ""),
+        ("di", ""),    ("ke", ""),    ("se", ""),    ("me", ""),    ("pe", "")
+    ]
+    suffixes = ["kan", "an", "i"]
+
+    # Suffix stripping
+    for sfx in suffixes:
+        if word.endswith(sfx) and len(word) - len(sfx) >= 3:
+            match = check_dict(word[:-len(sfx)])
+            if match:
+                return match
+
+    # Prefix stripping
+    for pfx, replacement in prefixes:
+        if word.startswith(pfx) and len(word) - len(pfx) >= 2:
+            match = check_dict(replacement + word[len(pfx):])
+            if match:
+                return match
+
+    # Combined Prefix + Suffix stripping (e.g., "menyanyikan" -> "nyanyi")
+    for sfx in suffixes:
+        if word.endswith(sfx) and len(word) - len(sfx) >= 3:
+            stem_sfx = word[:-len(sfx)]
+            for pfx, replacement in prefixes:
+                if stem_sfx.startswith(pfx) and len(stem_sfx) - len(pfx) >= 2:
+                    match = check_dict(replacement + stem_sfx[len(pfx):])
+                    if match:
+                        return match
+
+    return word
+
+
+def lemmatize_token_instrumented(token: str):
+    token_lower = token.lower().strip()
+
+    if token_lower in PARTICLES:
+        return token_lower, "Standalone Particle"
+    if token_lower in rojak_map:
+        return rojak_map[token_lower], "Rojak Dict Lookup"
+    if token_lower in english_map:
+        return english_map[token_lower], "English Dict Lookup"
+
+    # Character Elongation Reduction (e.g., "sangaaattt" -> "sangat")
+    collapsed = re.sub(r"(.)\1{2,}", r"\1", token_lower)
+    if collapsed in rojak_map:
+        return rojak_map[collapsed], "Elongation + Rojak Map"
+    if collapsed in english_map:
+        return english_map[collapsed], "Elongation + English Map"
+
+    # Rule-Based Malay Stemmer
+    stemmed_malay = stem_malay_word(collapsed, rojak_map)
+    if stemmed_malay != collapsed:
+        return stemmed_malay, "Malay Stemmer"
+
+    # NLTK WordNet Fallback
+    nltk_res = get_nltk_lemma(collapsed)
+    if nltk_res != collapsed:
+        return nltk_res, "NLTK WordNet Fallback"
+
+    return collapsed, "OOV Fallback"
+
+
+def lemmatise_word(word: str):
+    """Returns (lemma, stage) for single-word lookup."""
+    return lemmatize_token_instrumented(word)
+
 
 def lemmatise_sentence(text: str) -> str:
+    """Lemmatises a full sentence while keeping punctuation clean."""
     tokens = re.findall(r"[a-zA-Z0-9]+|[^\w\s]", text)
-    lemmas = [lemmatise_word(t) if re.match(r"^[a-zA-Z0-9]+$", t) else t for t in tokens]
-    return " ".join(lemmas)
+    lemmas = []
+    for t in tokens:
+        if re.match(r"^[a-zA-Z0-9]+$", t):
+            res, _stage = lemmatize_token_instrumented(t)
+            lemmas.append(res)
+        else:
+            lemmas.append(t)
+    # Clean spacing before punctuation
+    return re.sub(r"\s+([.,!?;:])", r"\1", " ".join(lemmas))
+
 
 def extract_text_from_image(img_source) -> str:
     """Scan text from an uploaded image or local file path using Tesseract OCR."""
@@ -405,11 +538,9 @@ def extract_text_from_image(img_source) -> str:
     try:
         img = Image.open(img_source)
         raw_text = pytesseract.image_to_string(img)
-        cleaned = re.sub(r"\s+", " ", raw_text).strip()
-        return cleaned
+        return re.sub(r"\s+", " ", raw_text).strip()
     except Exception:
         return ""
-
 
 # ==============================================================================
 # 3. SESSION STATE (Stories & Posts)
@@ -472,11 +603,11 @@ if "posts" not in st.session_state or "reposts" not in st.session_state.posts[0]
     st.session_state.posts = [
         {
             "id": 1,
-            "username": "jiemin_eats",
+            "username": "jiemin_10",
             "avatar": "JM",
-            "location": "Setapak, Kuala Lumpur",
-            "image": "images/post1.jpg",
-            "caption": "Saye xleh nak pergi shopping mall arini sebab tengah makan2 kat rumah, laparrrr gila!",
+            "location": "The Exchange 106, TRX",
+            "image": "Documents\post1.jpeg",
+            "caption": "Visited a fintech company on the 77th floor with the gang today! The KL view from up here is crazy nice lah, learned a lot from the sharing session too.",
             "likes": 149,
             "liked": False,
             "reposts": 3,
@@ -486,8 +617,10 @@ if "posts" not in st.session_state or "reposts" not in st.session_state.posts[0]
             "show_comments": False,
             "time": "5 hours ago",
             "comments": [
-                {"user": "weihen_k", "text": "Mmg sedap gila weh, tggu aku datang makan2 skali!", "show_lemma": False},
-                {"user": "yoongkeat", "text": "Pls save some for me tmr, dunno why suddenly hungryyyy.", "show_lemma": False},
+                {"user": "jk2233", "text": "The view from 77th floor is insane weh, looks like such a fun trip!", "show_lemma": False},
+                {"user": "yandi_103", "text": "Looking so professional already, pls bring me along next time sbb I also nak visit!", "show_lemma": False},
+                {"user": "koweiwei4694", "text": "Whoa the view is soooo nice weh! Hope you guys enjoyed learning kat there.", "show_lemma": False},
+                {"user": "ballbala_10", "text": "Wah working in a place like this must be so nice, next time jio me also!", "show_lemma": False},
             ],
         },
         {
@@ -761,7 +894,7 @@ else:
     elif st.session_state.active_tab == "word":
         st.markdown('<div style="font-size:16px; font-weight:700; margin:10px 0 4px 0;">Word Lemmatiser</div>', unsafe_allow_html=True)
         st.caption("Enter any Malay, English, or Bahasa Rojak word to get its root form.")
-        word_input = st.text_input("Search word", placeholder="e.g., xleh, laparrrr, makan2, running", label_visibility="collapsed")
+        word_input = st.text_input("Search word", placeholder="e.g., menyanyikan, kat, sangaaattt, running", label_visibility="collapsed")
         if word_input and word_input.strip():
             root = lemmatise_word(word_input)
             st.markdown(
