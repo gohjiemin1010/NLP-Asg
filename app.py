@@ -606,7 +606,7 @@ if "posts" not in st.session_state or "reposts" not in st.session_state.posts[0]
             "username": "jiemin_10",
             "avatar": "JM",
             "location": "The Exchange 106, TRX",
-            "image": "Documents\post1.jpeg",
+            "image": "post1.jpeg",
             "caption": "Visited a fintech company on the 77th floor with the gang today! The KL view from up here is crazy nice lah, learned a lot from the sharing session too.",
             "likes": 149,
             "liked": False,
