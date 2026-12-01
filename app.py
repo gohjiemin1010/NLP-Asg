@@ -54,7 +54,7 @@ div[data-testid="stHorizontalBlock"] {
     align-items: center !important;
 }
 
-/* Instagram Top Header (加底部间距，彻底解决字母 g 和头像重叠) */
+/* Instagram Top Header */
 .ig-logo {
     font-family: 'Grand Hotel', cursive;
     font-size: 32px;
@@ -67,15 +67,20 @@ div[data-testid="stHorizontalBlock"] {
 }
 
 /* Clickable Story Circle Buttons */
-div[class*="st-key-story_btn_"] {
+div[class*="st-key-story_btn_"],
+div[class*="st-key-story_btn_"] div[data-testid="stButton"] {
     display: flex !important;
     justify-content: center !important;
+    width: 100% !important;
 }
-div[class*="st-key-story_btn_"] button {
+div[class*="st-key-story_btn_"] button[data-testid="stBaseButton-secondary"] {
     width: 58px !important;
     height: 58px !important;
     min-width: 58px !important;
     min-height: 58px !important;
+    max-width: 58px !important;
+    max-height: 58px !important;
+    aspect-ratio: 1 / 1 !important;
     border-radius: 50% !important;
     padding: 0 !important;
     font-size: 15px !important;
@@ -94,9 +99,9 @@ div[class*="st-key-story_btn_"] button:hover {
 }
 
 /* First Circle ("Your story"): Grey ring + black '+' badge */
-div.st-key-story_btn_0 button {
+div.st-key-story_btn_0 button[data-testid="stBaseButton-secondary"] {
     background: linear-gradient(#F4F4F4, #F4F4F4) padding-box,
-                linear-gradient(#E0E0E0, #E0E0E0) border-box !important;
+                linear-gradient(#D8D8D8, #D8D8D8) border-box !important;
 }
 div.st-key-story_btn_0 button::after {
     content: "+";
@@ -117,12 +122,14 @@ div.st-key-story_btn_0 button::after {
     line-height: 1;
 }
 
-/* Story Name (Plain text below circle) */
+/* Story Name */
 .story-name {
-    font-size: 11px;
-    color: #262626;
-    text-align: center;
-    margin-top: 4px;
+    font-size: 11px !important;
+    color: #262626 !important;
+    text-align: center !important;
+    width: 100% !important;
+    margin-top: -12px !important;
+    margin-bottom: 0px !important;
     overflow: hidden;
     text-overflow: ellipsis;
     white-space: nowrap;
@@ -130,16 +137,6 @@ div.st-key-story_btn_0 button::after {
 .stories-divider {
     border-bottom: 1px solid #EFEFEF;
     margin: 8px 0 10px 0;
-}
-
-/* Story Name Clickable Button */
-div[class*="st-key-story_btn_"] button {
-    font-size: 11px !important;
-    font-weight: 400 !important;
-    color: #262626 !important;
-    padding: 2px 0 !important;
-    width: 100% !important;
-    justify-content: center !important;
 }
 
 /* Story Viewer Top Progress Bar */
@@ -205,7 +202,7 @@ div[class*="st-key-story_btn_"] button {
     padding: 16px;
 }
 
-/* Caption & Lemmatise Output Box */
+/* Caption & Plain-Text Lemmatise Output */
 .post-caption {
     font-size: 13.5px;
     line-height: 1.45;
@@ -213,14 +210,13 @@ div[class*="st-key-story_btn_"] button {
     margin: 2px 0 2px 0;
 }
 .lemma-output {
-    background-color: #F8F9FA;
-    border-left: 3px solid #262626;
-    border-radius: 6px;
-    padding: 9px 12px;
-    margin: 6px 0 8px 0;
+    background-color: transparent;
+    border: none;
+    padding: 2px 0 4px 0;
+    margin: 0;
     font-size: 13px;
-    line-height: 1.5;
-    color: #262626;
+    line-height: 1.45;
+    color: #555555;
 }
 .lemma-tag {
     font-size: 10.5px;
@@ -294,15 +290,21 @@ div[class*="st-key-saved_"] button span[data-testid="stIconMaterial"] {
 }
 
 /* Timestamp + Lemmatise Inline Link */
-div[class*="st-key-lemma_post_"] button {
+div[class*="st-key-lemma_post_"] button,
+div[class*="st-key-modal_cm_lem_"] button {
     font-size: 12px !important;
     font-weight: 400 !important;
     color: #737373 !important;
     padding: 0px !important;
     justify-content: flex-start !important;
 }
-div[class*="st-key-lemma_post_"] button:hover {
+div[class*="st-key-lemma_post_"] button:hover,
+div[class*="st-key-modal_cm_lem_"] button:hover {
     color: #262626 !important;
+}
+div[class*="st-key-modal_cm_lem_"] {
+    margin-left: 42px !important;
+    margin-top: -4px !important;
 }
 
 /* Bottom Navigation Bar */
@@ -322,50 +324,56 @@ div[class*="st-key-nav_"] button span[data-testid="stIconMaterial"] {
     font-size: 26px !important;
     color: #000000 !important;
 }
-div[class*="st-key-story_btn_"] {
-    display: flex !important;
-    justify-content: center !important;
-}
-div[class*="st-key-story_btn_"] button[data-testid="stBaseButton-secondary"] {
-    width: 58px !important;
-    height: 58px !important;
-    min-width: 58px !important;
-    min-height: 58px !important;
-    max-width: 58px !important;
-    max-height: 58px !important;
-    aspect-ratio: 1 / 1 !important;
-    border-radius: 50% !important;
-    padding: 0 !important;
-    font-size: 15px !important;
-    font-weight: 600 !important;
-    color: #333333 !important;
-    background: linear-gradient(#F4F4F4, #F4F4F4) padding-box,
-                linear-gradient(45deg, #f09433 0%, #e6683c 25%, #dc2743 50%, #cc2366 75%, #bc1888 100%) border-box !important;
-    border: 2.5px solid transparent !important;
-    box-shadow: inset 0 0 0 2.5px #FFFFFF !important;
-    position: relative !important;
-    overflow: visible !important;
-}
-div.st-key-story_btn_0 button[data-testid="stBaseButton-secondary"] {
-    background: linear-gradient(#F4F4F4, #F4F4F4) padding-box,
-                linear-gradient(#D8D8D8, #D8D8D8) border-box !important;
-}
-div[class*="st-key-story_btn_"],
-div[class*="st-key-story_btn_"] div[data-testid="stButton"] {
-    display: flex !important;
-    justify-content: center !important;
+
+/* Instagram Bottom-Sheet Style Comment Modal */
+div[data-testid="stDialog"] div[role="dialog"] {
+    max-width: 430px !important;
     width: 100% !important;
+    border-radius: 24px 24px 0 0 !important;
+    position: fixed !important;
+    bottom: 0 !important;
+    left: 50% !important;
+    transform: translateX(-50%) !important;
+    margin: 0 !important;
+    max-height: 75vh !important;
+    overflow-y: auto !important;
+    padding: 12px 16px 20px 16px !important;
+    background-color: #FFFFFF !important;
 }
-.story-name {
-    font-size: 11px !important;
-    color: #262626 !important;
-    text-align: center !important;
-    width: 100% !important;
-    margin-top: -12px !important;
-    margin-bottom: 0px !important;
-    overflow: hidden;
-    text-overflow: ellipsis;
-    white-space: nowrap;
+.sheet-handle {
+    width: 38px;
+    height: 4px;
+    background-color: #DBDBDB;
+    border-radius: 2px;
+    margin: 0 auto 10px auto;
+}
+.sheet-title {
+    text-align: center;
+    font-size: 15px;
+    font-weight: 700;
+    color: #000000;
+    padding-bottom: 10px;
+    border-bottom: 1px solid #EFEFEF;
+    margin-bottom: 12px;
+}
+.cm-row {
+    display: flex;
+    align-items: flex-start;
+    gap: 10px;
+    margin-bottom: 4px;
+}
+.cm-avatar {
+    width: 32px;
+    height: 32px;
+    min-width: 32px;
+    border-radius: 50%;
+    background: linear-gradient(45deg, #f09433, #dc2743, #bc1888);
+    color: #FFFFFF;
+    font-size: 11px;
+    font-weight: 700;
+    display: flex;
+    align-items: center;
+    justify-content: center;
 }
 </style>
 """, unsafe_allow_html=True)
@@ -378,7 +386,6 @@ PARTICLES = {"lah", "la", "meh", "lor", "hor", "weh", "kan"}
 
 @st.cache_resource
 def load_nlp_resources():
-    # 1. Load English & Rojak Excel Dictionaries
     english_map = {}
     rojak_map = {}
 
@@ -396,7 +403,6 @@ def load_nlp_resources():
             df_roj["lemma"].astype(str).str.lower().str.strip()
         ))
 
-    # Add high-frequency base words & shortforms (from notebook)
     rojak_map.update({
         "aku": "aku", "pun": "pun", "la": "lah", "macam": "macam",
         "orang": "orang", "kat": "dekat", "kau": "kau", "masa": "masa",
@@ -404,7 +410,6 @@ def load_nlp_resources():
     })
     english_map.update({"and": "and", "so": "so", "i": "i"})
 
-    # 2. Initialize NLTK WordNetLemmatizer
     wnl = None
     try:
         nltk.data.find("corpora/wordnet")
@@ -455,21 +460,18 @@ def stem_malay_word(word: str, dictionary: dict = None) -> str:
     ]
     suffixes = ["kan", "an", "i"]
 
-    # Suffix stripping
     for sfx in suffixes:
         if word.endswith(sfx) and len(word) - len(sfx) >= 3:
             match = check_dict(word[:-len(sfx)])
             if match:
                 return match
 
-    # Prefix stripping
     for pfx, replacement in prefixes:
         if word.startswith(pfx) and len(word) - len(pfx) >= 2:
             match = check_dict(replacement + word[len(pfx):])
             if match:
                 return match
 
-    # Combined Prefix + Suffix stripping (e.g., "menyanyikan" -> "nyanyi")
     for sfx in suffixes:
         if word.endswith(sfx) and len(word) - len(sfx) >= 3:
             stem_sfx = word[:-len(sfx)]
@@ -492,19 +494,16 @@ def lemmatize_token_instrumented(token: str):
     if token_lower in english_map:
         return english_map[token_lower], "English Dict Lookup"
 
-    # Character Elongation Reduction (e.g., "sangaaattt" -> "sangat")
     collapsed = re.sub(r"(.)\1{2,}", r"\1", token_lower)
     if collapsed in rojak_map:
         return rojak_map[collapsed], "Elongation + Rojak Map"
     if collapsed in english_map:
         return english_map[collapsed], "Elongation + English Map"
 
-    # Rule-Based Malay Stemmer
     stemmed_malay = stem_malay_word(collapsed, rojak_map)
     if stemmed_malay != collapsed:
         return stemmed_malay, "Malay Stemmer"
 
-    # NLTK WordNet Fallback
     nltk_res = get_nltk_lemma(collapsed)
     if nltk_res != collapsed:
         return nltk_res, "NLTK WordNet Fallback"
@@ -513,12 +512,10 @@ def lemmatize_token_instrumented(token: str):
 
 
 def lemmatise_word(word: str):
-    """Returns (lemma, stage) for single-word lookup."""
     return lemmatize_token_instrumented(word)
 
 
 def lemmatise_sentence(text: str) -> str:
-    """Lemmatises a full sentence while keeping punctuation clean."""
     tokens = re.findall(r"[a-zA-Z0-9]+|[^\w\s]", text)
     lemmas = []
     for t in tokens:
@@ -527,12 +524,10 @@ def lemmatise_sentence(text: str) -> str:
             lemmas.append(res)
         else:
             lemmas.append(t)
-    # Clean spacing before punctuation
     return re.sub(r"\s+([.,!?;:])", r"\1", " ".join(lemmas))
 
 
 def extract_text_from_image(img_source) -> str:
-    """Scan text from an uploaded image or local file path using Tesseract OCR."""
     if not OCR_AVAILABLE:
         return ""
     try:
@@ -541,6 +536,20 @@ def extract_text_from_image(img_source) -> str:
         return re.sub(r"\s+", " ", raw_text).strip()
     except Exception:
         return ""
+
+
+def resolve_image_path(base_path: str):
+    """Finds the image regardless of whether it is .jpg, .jpeg, or .png."""
+    if not base_path:
+        return None
+    if os.path.exists(base_path):
+        return base_path
+    stem, _ = os.path.splitext(base_path)
+    for ext in [".jpg", ".jpeg", ".png", ".JPG", ".JPEG", ".PNG"]:
+        if os.path.exists(stem + ext):
+            return stem + ext
+    return None
+
 
 # ==============================================================================
 # 3. SESSION STATE (Stories & Posts)
@@ -614,7 +623,6 @@ if "posts" not in st.session_state or "reposts" not in st.session_state.posts[0]
             "shares": 34,
             "saved": False,
             "show_lemma": False,
-            "show_comments": False,
             "time": "5 hours ago",
             "comments": [
                 {"user": "jk2233", "text": "The view from 77th floor is insane weh, looks like such a fun trip!", "show_lemma": False},
@@ -636,7 +644,6 @@ if "posts" not in st.session_state or "reposts" not in st.session_state.posts[0]
             "shares": 18,
             "saved": False,
             "show_lemma": False,
-            "show_comments": False,
             "time": "8 hours ago",
             "comments": [
                 {"user": "aisyah_my", "text": "Jom pergi mamak dekat office, roti canai dgn teh tarik!", "show_lemma": False},
@@ -655,13 +662,58 @@ if "posts" not in st.session_state or "reposts" not in st.session_state.posts[0]
             "shares": 41,
             "saved": False,
             "show_lemma": False,
-            "show_comments": False,
             "time": "1 day ago",
             "comments": [
                 {"user": "daniel_tan", "text": "Same bro, smlm pun order supper pukul 1 pagi haha.", "show_lemma": False},
             ],
         },
     ]
+
+
+# ==============================================================================
+# 3.5 INSTAGRAM BOTTOM-SHEET COMMENTS DIALOG
+# ==============================================================================
+@st.dialog(" ", width="small")
+def open_comments_sheet(post_id: int):
+    post = next((p for p in st.session_state.posts if p["id"] == post_id), None)
+    if not post:
+        return
+
+    st.markdown('<div class="sheet-handle"></div><div class="sheet-title">Comments</div>', unsafe_allow_html=True)
+
+    for idx, cm in enumerate(post["comments"]):
+        initials = cm["user"][:2].upper()
+        st.markdown(
+            f'<div class="cm-row">'
+            f'<div class="cm-avatar">{initials}</div>'
+            f'<div style="flex:1;">'
+            f'<div style="font-size:13px;"><b>{cm["user"]}</b> <span style="color:#8E8E8E; font-size:11.5px;">· 2h</span></div>'
+            f'<div style="font-size:13.5px; color:#000; margin-top:2px;">{cm["text"]}</div>'
+            f'</div></div>',
+            unsafe_allow_html=True,
+        )
+
+        cm_label = "See Original" if cm["show_lemma"] else "Lemmatise"
+        if st.button(cm_label, key=f"modal_cm_lem_{post_id}_{idx}"):
+            cm["show_lemma"] = not cm["show_lemma"]
+            st.rerun()
+
+        if cm["show_lemma"]:
+            cm_lemma = lemmatise_sentence(cm["text"])
+            st.markdown(f'<div class="lemma-output" style="margin-left:42px;">{cm_lemma}</div>', unsafe_allow_html=True)
+
+        st.markdown('<div style="margin-bottom:8px;"></div>', unsafe_allow_html=True)
+
+    st.markdown('<div style="border-top:1px solid #EFEFEF; margin:10px 0 8px 0;"></div>', unsafe_allow_html=True)
+    with st.form(key=f"modal_add_cm_{post_id}", clear_on_submit=True):
+        c_in, c_send = st.columns([4.2, 1])
+        with c_in:
+            new_cm = st.text_input("Comment", placeholder=f"Add a comment for {post['username']}...", label_visibility="collapsed")
+        with c_send:
+            submitted = st.form_submit_button("Post")
+        if submitted and new_cm.strip():
+            post["comments"].append({"user": "you_demo", "text": new_cm.strip(), "show_lemma": False})
+            st.rerun()
 
 
 # ==============================================================================
@@ -673,10 +725,8 @@ if st.session_state.active_tab == "story":
         st.session_state.stories[0],
     )
 
-    # IG Story Progress Bar
     st.markdown('<div class="story-progress-bg"><div class="story-progress-fill"></div></div>', unsafe_allow_html=True)
 
-    # Story Header (Avatar + Name + Close Button)
     sh1, sh2 = st.columns([5, 1])
     with sh1:
         st.markdown(
@@ -693,7 +743,6 @@ if st.session_state.active_tab == "story":
             st.session_state.active_story_id = None
             st.rerun()
 
-    # Case A: "Your story" -> Upload any photo with text to scan live
     if story["is_you"]:
         uploaded = st.file_uploader("Upload a Story photo containing text", type=["jpg", "jpeg", "png"])
         if uploaded is not None:
@@ -703,7 +752,7 @@ if st.session_state.active_tab == "story":
                 if scanned:
                     lemma_res = lemmatise_sentence(scanned)
                     st.markdown(
-                        f'<div class="lemma-output">'
+                        f'<div class="lemma-output" style="margin-top:8px;">'
                         f'<div class="lemma-tag">Scanned Text (OCR)</div><div>{scanned}</div><br>'
                         f'<div class="lemma-tag">Lemmatised</div><div>{lemma_res}</div>'
                         f'</div>',
@@ -719,12 +768,10 @@ if st.session_state.active_tab == "story":
                 '</div>',
                 unsafe_allow_html=True,
             )
-
-    # Case B: Friend's Story -> Display local .jpg and scan its text
     else:
-        has_img = story["image"] and os.path.exists(story["image"])
-        if has_img:
-            st.image(story["image"], use_container_width=True)
+        valid_story_img = resolve_image_path(story["image"])
+        if valid_story_img:
+            st.image(valid_story_img, use_container_width=True)
         else:
             st.markdown(
                 f'<div class="img-placeholder">'
@@ -736,7 +783,7 @@ if st.session_state.active_tab == "story":
             )
 
         if st.button("Scan & Lemmatise Text", key=f"scan_story_{story['id']}", use_container_width=True):
-            scanned = extract_text_from_image(story["image"]) if has_img else ""
+            scanned = extract_text_from_image(valid_story_img) if valid_story_img else ""
             used_fallback = False
             if not scanned:
                 scanned = story["fallback_text"]
@@ -745,7 +792,7 @@ if st.session_state.active_tab == "story":
             lemma_res = lemmatise_sentence(scanned)
             note = " (Demo Preview)" if used_fallback else " (OCR)"
             st.markdown(
-                f'<div class="lemma-output">'
+                f'<div class="lemma-output" style="margin-top:8px;">'
                 f'<div class="lemma-tag">Scanned Text{note}</div><div>{scanned}</div><br>'
                 f'<div class="lemma-tag">Lemmatised</div><div>{lemma_res}</div>'
                 f'</div>',
@@ -757,7 +804,6 @@ if st.session_state.active_tab == "story":
 # 5. MAIN APP VIEW (Top Bar + Home / Word / Create + Bottom Bar)
 # ==============================================================================
 else:
-    # --- INSTAGRAM TOP BAR (+   Instagram   ♡) ---
     t1, t2, t3 = st.columns([1, 4, 1])
     with t1:
         if st.button("", icon=":material/add:", key="top_plus", help="Create Post"):
@@ -774,10 +820,8 @@ else:
         )
         st.markdown(heart_svg, unsafe_allow_html=True)
 
-
-        # --- TAB 1: HOME FEED ---
+    # --- TAB 1: HOME FEED ---
     if st.session_state.active_tab == "home":
-        # Clickable IG Stories Row (Click the avatar circle itself!)
         s_cols = st.columns(5, gap="small")
         for idx, s in enumerate(st.session_state.stories):
             with s_cols[idx]:
@@ -789,11 +833,9 @@ else:
 
         st.markdown('<div class="stories-divider"></div>', unsafe_allow_html=True)
 
-        # Scrollable Posts Feed
         for post in st.session_state.posts:
             pid = post["id"]
 
-            # Post Header
             header_html = (
                 f'<div class="post-header">'
                 f'<div class="post-user-info">'
@@ -804,9 +846,9 @@ else:
             )
             st.markdown(header_html, unsafe_allow_html=True)
 
-            # Post Image
-            if os.path.exists(post["image"]):
-                st.image(post["image"], use_container_width=True)
+            valid_img = resolve_image_path(post["image"])
+            if valid_img:
+                st.image(valid_img, use_container_width=True)
             else:
                 placeholder_html = (
                     f'<div class="img-placeholder">'
@@ -816,7 +858,6 @@ else:
                 )
                 st.markdown(placeholder_html, unsafe_allow_html=True)
 
-            # Action Bar
             a1, a2, a3, a4, spacer, a5 = st.columns([0.95, 0.72, 0.72, 0.85, 2.0, 0.45], gap="small")
             with a1:
                 like_key = f"liked_{pid}" if post["liked"] else f"unliked_{pid}"
@@ -826,8 +867,7 @@ else:
                     st.rerun()
             with a2:
                 if st.button(f"{len(post['comments'])}", icon=":material/chat_bubble:", key=f"cm_btn_{pid}"):
-                    post["show_comments"] = not post["show_comments"]
-                    st.rerun()
+                    open_comments_sheet(pid)
             with a3:
                 if st.button(f"{post['reposts']}", icon=":material/repeat:", key=f"repost_{pid}"):
                     post["reposts"] += 1
@@ -840,53 +880,19 @@ else:
                     post["saved"] = not post["saved"]
                     st.rerun()
 
-            # Caption
             st.markdown(
                 f'<div class="post-caption"><b>{post["username"]}</b> {post["caption"]}</div>',
                 unsafe_allow_html=True,
             )
 
-            # Combined "5 hours ago · Lemmatise"
             action_word = "See Original" if post["show_lemma"] else "Lemmatise"
             if st.button(f"{post['time']} · {action_word}", key=f"lemma_post_{pid}"):
                 post["show_lemma"] = not post["show_lemma"]
                 st.rerun()
 
-            # Lemmatised Output
             if post["show_lemma"]:
                 lemma_res = lemmatise_sentence(post["caption"])
-                st.markdown(
-                    f'<div class="lemma-output"><div class="lemma-tag">Lemmatised</div>{lemma_res}</div>',
-                    unsafe_allow_html=True,
-                )
-
-            # Comments Section
-            if post["show_comments"]:
-                st.markdown('<div style="font-size:12px; font-weight:600; color:#737373; margin:6px 0;">Comments</div>', unsafe_allow_html=True)
-                for idx, cm in enumerate(post["comments"]):
-                    c_txt, c_btn = st.columns([3.4, 1.1], gap="small")
-                    with c_txt:
-                        st.markdown(
-                            f'<div style="font-size:13px; color:#000; padding-top:2px;"><b>{cm["user"]}</b> {cm["text"]}</div>',
-                            unsafe_allow_html=True,
-                        )
-                    with c_btn:
-                        cm_label = "Hide" if cm["show_lemma"] else "Lemmatise"
-                        if st.button(cm_label, key=f"cm_lem_{pid}_{idx}"):
-                            cm["show_lemma"] = not cm["show_lemma"]
-                            st.rerun()
-                    if cm["show_lemma"]:
-                        cm_lemma = lemmatise_sentence(cm["text"])
-                        st.markdown(
-                            f'<div class="lemma-output"><div class="lemma-tag">Lemmatised</div>{cm_lemma}</div>',
-                            unsafe_allow_html=True,
-                        )
-
-                with st.form(key=f"add_cm_{pid}", clear_on_submit=True):
-                    new_cm = st.text_input("Comment", placeholder="Add a comment...", label_visibility="collapsed")
-                    if st.form_submit_button("Post") and new_cm.strip():
-                        post["comments"].append({"user": "you_demo", "text": new_cm.strip(), "show_lemma": False})
-                        st.rerun()
+                st.markdown(f'<div class="lemma-output">{lemma_res}</div>', unsafe_allow_html=True)
 
             st.markdown('<div class="post-divider"></div>', unsafe_allow_html=True)
 
@@ -896,13 +902,13 @@ else:
         st.caption("Enter any Malay, English, or Bahasa Rojak word to get its root form.")
         word_input = st.text_input("Search word", placeholder="e.g., menyanyikan, kat, sangaaattt, running", label_visibility="collapsed")
         if word_input and word_input.strip():
-            root = lemmatise_word(word_input)
+            root, stage = lemmatise_word(word_input)
             st.markdown(
-                f'<div class="lemma-output" style="text-align:center; padding:16px;">'
-                f'<span style="font-size:18px; font-weight:700;">{word_input.strip()}</span>'
+                f'<div class="lemma-output" style="text-align:center; padding:16px; background:#F8F9FA; border-radius:8px; margin-top:8px;">'
+                f'<span style="font-size:18px; font-weight:700; color:#000;">{word_input.strip()}</span>'
                 f'<span style="font-size:18px; margin:0 10px;">➔</span>'
                 f'<span style="font-size:18px; font-weight:700; color:#0095F6;">{root}</span>'
-                f'<div style="font-size:11px; color:#737373; margin-top:4px;">Root Form (Lemma)</div></div>',
+                f'<div style="font-size:11px; color:#737373; margin-top:6px;">Stage: <b>{stage}</b></div></div>',
                 unsafe_allow_html=True,
             )
 
@@ -935,7 +941,6 @@ else:
                     "shares": 0,
                     "saved": False,
                     "show_lemma": False,
-                    "show_comments": False,
                     "time": "Just now",
                     "comments": [],
                 })
