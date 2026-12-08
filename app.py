@@ -283,7 +283,7 @@ div[data-testid="stFileUploaderDropzone"] button {
 /* Full-Screen Tall 9:16 Story Canvas */
 .story-tall-frame {
     width: 100%;
-    height: 600px;
+    height: 550px;
     background: #111114;
     border-radius: 20px;
     overflow: hidden;
@@ -291,7 +291,7 @@ div[data-testid="stFileUploaderDropzone"] button {
     display: flex;
     align-items: center;
     justify-content: center;
-    margin: 4px 0 6px 0;
+    margin: 4px 0 8px 0;
     user-select: none;
     -webkit-user-select: none;
     cursor: pointer;
@@ -307,7 +307,7 @@ div[data-testid="stFileUploaderDropzone"] button {
     width: auto;
     height: auto;
     max-width: 100%;
-    max-height: 600px;
+    max-height: 550px;
     pointer-events: none;
     user-select: none;
     -webkit-user-drag: none;
@@ -327,6 +327,27 @@ div[data-testid="stFileUploaderDropzone"] button {
     display: none;
     pointer-events: none;
 }
+
+/* IG Story Bottom Interaction Bar (Add comment pill + Like + Comment + Share) */
+div[class*="st-key-story_bar_in_"] div[data-baseweb="input"] {
+    border-radius: 22px !important;
+    border: 1.5px solid #D8D8D8 !important;
+    background-color: #FFFFFF !important;
+    padding-left: 6px !important;
+}
+div[class*="st-key-story_bar_in_"] input {
+    font-size: 13px !important;
+    padding: 7px 10px !important;
+    color: #111111 !important;
+}
+.story-share-icon {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding-top: 2px;
+    opacity: 0.85;
+}
+
 /* Google Lens Style AR Overlay Pill Directly Covering Original Pill */
 .ar-lemma-pill {
     position: absolute;
@@ -643,7 +664,8 @@ div[class*="st-key-saved_"] button span[data-testid="stIconMaterial"] {
 
 /* Timestamp + Lemmatise Inline Link */
 div[class*="st-key-lemma_post_"] button,
-div[class*="st-key-modal_cm_lem_"] button {
+div[class*="st-key-modal_cm_lem_"] button,
+div[class*="st-key-story_modal_lem_"] button {
     font-size: 12px !important;
     font-weight: 400 !important;
     color: #737373 !important;
@@ -651,12 +673,21 @@ div[class*="st-key-modal_cm_lem_"] button {
     justify-content: flex-start !important;
 }
 div[class*="st-key-lemma_post_"] button:hover,
-div[class*="st-key-modal_cm_lem_"] button:hover {
+div[class*="st-key-modal_cm_lem_"] button:hover,
+div[class*="st-key-story_modal_lem_"] button:hover {
     color: #262626 !important;
 }
-div[class*="st-key-modal_cm_lem_"] {
+div[class*="st-key-modal_cm_lem_"],
+div[class*="st-key-story_modal_lem_"] {
     margin-left: 42px !important;
     margin-top: -4px !important;
+}
+div[class*="st-key-modal_cm_send_"] button,
+div[class*="st-key-story_modal_send_"] button {
+    color: #0095F6 !important;
+    font-weight: 700 !important;
+    font-size: 13.5px !important;
+    padding: 6px 8px !important;
 }
 
 /* Bottom Navigation Bar */
@@ -1087,7 +1118,7 @@ def fit_font_px(text: str, box_w: float, box_h: float, pad=8, min_px=9, max_px=1
 
 
 TARGET_FRAME_W = 400
-TARGET_FRAME_MAX_H = 600
+TARGET_FRAME_MAX_H = 550
 
 
 def extract_ar_boxes_from_image(img_source, model_type="spacy", min_conf=50, upscale=1.0):
@@ -1357,6 +1388,8 @@ def inject_interactive_js():
                 }
             };
             const onAnimEnd = (e) => {
+                // Do not auto-advance if user is currently viewing Story comments modal or typing
+                if (doc.querySelector('div[data-testid="stDialog"]')) return;
                 if (e.target && e.target.classList && e.target.classList.contains("story-progress-fill")) {
                     const nextBtn = doc.querySelector('div[class*="st-key-story_next_"] button');
                     if (nextBtn) nextBtn.click();
@@ -1415,16 +1448,35 @@ if "seen_stories" not in st.session_state:
 
 if "stories" not in st.session_state or "avatar_img" not in st.session_state.stories[0]:
     st.session_state.stories = [
-        {"id": 0, "name": "Your story", "initials": "JM", "avatar_img": "images/head1.jpeg", "is_you": True, "time": "Upload", "image": None, "fallback_text": ""},
+        {"id": 0, "name": "Your story", "initials": "JM", "avatar_img": "images/head1.jpeg", "is_you": True, "time": "Upload", "image": None, "fallback_text": "",
+         "liked": False, "comments": []},
         {"id": 1, "name": "britnchan", "initials": "BC", "avatar_img": "images/head2.jpeg", "is_you": False, "time": "2h", "image": "images/story1.jpg",
-         "fallback_text": "Promo arini je! Beli 2 kopi dapat free cake, mmg berbaloi gila!"},
+         "fallback_text": "Promo arini je! Beli 2 kopi dapat free cake, mmg berbaloi gila!",
+         "liked": False, "comments": [
+             {"user": "jiemin_10", "avatar_img": "images/head1.jpeg", "text": "Wah looks so fun weh, running kat field with everyone!", "show_lemma": False},
+             {"user": "bell_lh", "avatar_img": "images/head3.jpeg", "text": "The sky is sooo nice lah, tapi looks super tiring haha.", "show_lemma": False},
+         ]},
         {"id": 2, "name": "bell_lh", "initials": "BL", "avatar_img": "images/head3.jpeg", "is_you": False, "time": "4h", "image": "images/story2.jpg",
-         "fallback_text": "Malam ini walking bawah Supertree, the lights memang cantik gilaaa!"},
+         "fallback_text": "Malam ini walking bawah Supertree, the lights memang cantik gilaaa!",
+         "liked": False, "comments": [
+             {"user": "britnchan", "avatar_img": "images/head2.jpeg", "text": "Supertree lights mmg cantik gila, enjoy your trip kat Singapore!", "show_lemma": False},
+         ]},
         {"id": 3, "name": "rouen_17", "initials": "KF", "avatar_img": "images/head4.jpeg", "is_you": False, "time": "6h", "image": "images/story3.jpg",
-         "fallback_text": "New cafe opening tmr! Coffee sedap dgn vibes mmg nice."},
+         "fallback_text": "New cafe opening tmr! Coffee sedap dgn vibes mmg nice.",
+         "liked": False, "comments": [
+             {"user": "g_weinie", "avatar_img": "images/head6.jpeg", "text": "Kat mana this cafe? Nak try their coffee also lah!", "show_lemma": False},
+         ]},
         {"id": 4, "name": "tarumt", "initials": "TR", "avatar_img": "images/head8.png", "is_you": False, "time": "9h", "image": "images/story4.jpg",
-         "fallback_text": "Pls submit assignment before 5pm arini, jgn lupa check format!"},
+         "fallback_text": "Pls submit assignment before 5pm arini, jgn lupa check format!",
+         "liked": False, "comments": [
+             {"user": "jk2233", "avatar_img": "images/head9.jpeg", "text": "Alamak almost forgot to submit, stress gila!", "show_lemma": False},
+         ]},
     ]
+else:
+    # Safely backfill liked & comments if session_state already existed before update
+    for _s in st.session_state.stories:
+        _s.setdefault("liked", False)
+        _s.setdefault("comments", [])
 
 if "posts" not in st.session_state or "avatar_img" not in st.session_state.posts[0]:
     st.session_state.posts = [
@@ -1480,8 +1532,48 @@ if "posts" not in st.session_state or "avatar_img" not in st.session_state.posts
 
 
 # ==============================================================================
-# 3.5 INSTAGRAM BOTTOM-SHEET COMMENTS DIALOG
+# 3.5 CALLBACKS & BOTTOM-SHEET COMMENTS DIALOGS (Updates In-Place, Never Closes!)
 # ==============================================================================
+def _toggle_post_cm_lemma(post_id: int, idx: int):
+    post = next((p for p in st.session_state.posts if p["id"] == post_id), None)
+    if post and 0 <= idx < len(post["comments"]):
+        post["comments"][idx]["show_lemma"] = not post["comments"][idx]["show_lemma"]
+
+
+def _add_post_cm(post_id: int, input_key: str):
+    txt = st.session_state.get(input_key, "").strip()
+    if txt:
+        post = next((p for p in st.session_state.posts if p["id"] == post_id), None)
+        if post:
+            post["comments"].append({
+                "user": "jiemin_10",
+                "avatar_img": "images/head1.jpeg",
+                "text": txt,
+                "show_lemma": False,
+            })
+        st.session_state[input_key] = ""
+
+
+def _toggle_story_cm_lemma(story_id: int, idx: int):
+    story = next((s for s in st.session_state.stories if s["id"] == story_id), None)
+    if story and 0 <= idx < len(story["comments"]):
+        story["comments"][idx]["show_lemma"] = not story["comments"][idx]["show_lemma"]
+
+
+def _add_story_cm(story_id: int, input_key: str):
+    txt = st.session_state.get(input_key, "").strip()
+    if txt:
+        story = next((s for s in st.session_state.stories if s["id"] == story_id), None)
+        if story:
+            story["comments"].append({
+                "user": "jiemin_10",
+                "avatar_img": "images/head1.jpeg",
+                "text": txt,
+                "show_lemma": False,
+            })
+        st.session_state[input_key] = ""
+
+
 @st.dialog(" ", width="small")
 def open_comments_sheet(post_id: int):
     post = next((p for p in st.session_state.posts if p["id"] == post_id), None)
@@ -1504,9 +1596,12 @@ def open_comments_sheet(post_id: int):
         )
 
         cm_label = "See Original" if cm["show_lemma"] else "Lemmatise"
-        if st.button(cm_label, key=f"modal_cm_lem_{post_id}_{idx}"):
-            cm["show_lemma"] = not cm["show_lemma"]
-            st.rerun()
+        st.button(
+            cm_label,
+            key=f"modal_cm_lem_{post_id}_{idx}",
+            on_click=_toggle_post_cm_lemma,
+            args=(post_id, idx),
+        )
 
         if cm["show_lemma"]:
             cm_lemma = lemmatise_by_model(cm["text"], post["model_type"])
@@ -1521,19 +1616,96 @@ def open_comments_sheet(post_id: int):
         st.markdown('<div style="margin-bottom:8px;"></div>', unsafe_allow_html=True)
 
     st.markdown('<div style="border-top:1px solid #EFEFEF; margin:10px 0 8px 0;"></div>', unsafe_allow_html=True)
-    with st.form(key=f"modal_add_cm_{post_id}", clear_on_submit=True):
-        c_in, c_send = st.columns([4.2, 1])
-        with c_in:
-            new_cm = st.text_input("Comment", placeholder=f"Add a comment for {post['username']}...", label_visibility="collapsed")
-        with c_send:
-            submitted = st.form_submit_button("Post")
-        if submitted and new_cm.strip():
-            post["comments"].append({"user": "jiemin_10", "avatar_img": "images/avatar_jiemin.jpg", "text": new_cm.strip(), "show_lemma": False})
-            st.rerun()
+    in_key = f"modal_cm_in_{post_id}"
+    c_in, c_send = st.columns([4.2, 1])
+    with c_in:
+        st.text_input(
+            "Comment",
+            key=in_key,
+            placeholder=f"Add a comment for {post['username']}...",
+            label_visibility="collapsed",
+            on_change=_add_post_cm,
+            args=(post_id, in_key),
+        )
+    with c_send:
+        st.button(
+            "Post",
+            key=f"modal_cm_send_{post_id}",
+            on_click=_add_post_cm,
+            args=(post_id, in_key),
+        )
+
+
+@st.dialog(" ", width="small")
+def open_story_comments_sheet(story_id: int):
+    story = next((s for s in st.session_state.stories if s["id"] == story_id), None)
+    if not story:
+        return
+
+    st.markdown('<div class="sheet-handle"></div><div class="sheet-title">Story Comments</div>', unsafe_allow_html=True)
+
+    if not story["comments"]:
+        st.markdown(
+            '<div style="text-align:center; color:#8E8E8E; font-size:13px; padding:18px 0;">No comments yet. Be the first to comment!</div>',
+            unsafe_allow_html=True,
+        )
+
+    for idx, cm in enumerate(story["comments"]):
+        avatar_html = render_avatar_html(cm.get("avatar_img", ""), cm["user"][:2].upper(), css_class="cm-avatar")
+        attrs = sentiment_attrs(cm["text"])
+        st.markdown(
+            f'<div class="cm-row sentiment-target" {attrs}>'
+            f'{avatar_html}'
+            f'<div style="flex:1;">'
+            f'<div style="font-size:13px;"><b>{html.escape(cm["user"])}</b> <span style="color:#8E8E8E; font-size:11.5px;">· just now</span></div>'
+            f'<div style="font-size:13.5px; color:#000; margin-top:2px;">{html.escape(cm["text"])}</div>'
+            f'</div></div>',
+            unsafe_allow_html=True,
+        )
+
+        cm_label = "See Original" if cm["show_lemma"] else "Lemmatise"
+        st.button(
+            cm_label,
+            key=f"story_modal_lem_{story_id}_{idx}",
+            on_click=_toggle_story_cm_lemma,
+            args=(story_id, idx),
+        )
+
+        if cm["show_lemma"]:
+            cm_lemma = lemmatise_by_model(cm["text"], "spacy")
+            st.markdown(
+                f'<div class="lemma-output sentiment-target" {attrs} style="margin-left:42px;">'
+                f'{html.escape(cm_lemma)}'
+                f'<div class="lemma-model-hint">Model: spaCy + Rojak Rules</div>'
+                f'</div>',
+                unsafe_allow_html=True,
+            )
+
+        st.markdown('<div style="margin-bottom:8px;"></div>', unsafe_allow_html=True)
+
+    st.markdown('<div style="border-top:1px solid #EFEFEF; margin:10px 0 8px 0;"></div>', unsafe_allow_html=True)
+    s_in_key = f"story_modal_in_{story_id}"
+    c_in, c_send = st.columns([4.2, 1])
+    with c_in:
+        st.text_input(
+            "Story Comment",
+            key=s_in_key,
+            placeholder=f"Add a comment for {story['name']}...",
+            label_visibility="collapsed",
+            on_change=_add_story_cm,
+            args=(story_id, s_in_key),
+        )
+    with c_send:
+        st.button(
+            "Post",
+            key=f"story_modal_send_{story_id}",
+            on_click=_add_story_cm,
+            args=(story_id, s_in_key),
+        )
 
 
 # ==============================================================================
-# 4. STORY VIEWER MODE (10s Bar + Swipe/Next Person + Pill-Masked OCR + Sleek ⋯)
+# 4. STORY VIEWER MODE (10s Bar + Swipe/Next Person + Pill-Masked OCR + Bottom Bar)
 # ==============================================================================
 if st.session_state.active_tab == "story":
     stories_list = st.session_state.stories
@@ -1718,6 +1890,43 @@ if st.session_state.active_tab == "story":
     if res and res.get("story_id") == story["id"] and res.get("error"):
         st.warning(res["error"])
 
+    # --- AUTHENTIC IG STORY BOTTOM BAR (Add comment | Like | Comments | Share design) ---
+    sb_in, sb_like, sb_cm, sb_share = st.columns([3.5, 0.55, 0.72, 0.50], gap="small")
+    with sb_in:
+        bar_in_key = f"story_bar_in_{story['id']}"
+        st.text_input(
+            "Add comment",
+            key=bar_in_key,
+            placeholder="Add comment...",
+            label_visibility="collapsed",
+            on_change=_add_story_cm,
+            args=(story["id"], bar_in_key),
+        )
+    with sb_like:
+        if story["liked"]:
+            if st.button("❤️", key=f"story_liked_{story['id']}", use_container_width=True):
+                story["liked"] = False
+                st.rerun()
+        else:
+            if st.button("", icon=":material/favorite:", key=f"story_unliked_{story['id']}", use_container_width=True):
+                story["liked"] = True
+                st.rerun()
+    with sb_cm:
+        cm_cnt = len(story["comments"])
+        cm_btn_txt = f"{cm_cnt}" if cm_cnt > 0 else ""
+        if st.button(cm_btn_txt, icon=":material/chat_bubble:", key=f"story_cm_open_{story['id']}", use_container_width=True):
+            open_story_comments_sheet(story["id"])
+    with sb_share:
+        # Purely decorative Share / Forward icon (no action needed)
+        st.markdown(
+            '<div class="story-share-icon">'
+            '<svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="#111111" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">'
+            '<line x1="22" y1="2" x2="11" y2="13"></line>'
+            '<polygon points="22 2 15 22 11 13 2 9 22 2"></polygon>'
+            '</svg></div>',
+            unsafe_allow_html=True,
+        )
+
 
 # ==============================================================================
 # 5. MAIN APP VIEW (Top Bar + Home / NLP Lab / Create + Bottom Bar)
@@ -1877,7 +2086,7 @@ else:
                     "id": new_id,
                     "username": username.strip() or "guest",
                     "avatar": (username.strip()[:2] or "GU").upper(),
-                    "avatar_img": "images/avatar_jiemin.jpg",
+                    "avatar_img": "images/head1.jpeg",
                     "location": location.strip() or "Malaysia",
                     "images": saved_paths,
                     "model_type": model_choice,
