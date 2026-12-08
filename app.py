@@ -1,17 +1,39 @@
 import os
 import re
+import html
+import numpy as np
 import pandas as pd
 import nltk
 from nltk.stem import WordNetLemmatizer
 import streamlit as st
+import streamlit.components.v1 as components
 from PIL import Image
 
-# Safe import for OCR
+# --- Optional heavy imports with safe fallback ---
+try:
+    import spacy
+    from spacy.language import Language
+    SPACY_AVAILABLE = True
+except ImportError:
+    SPACY_AVAILABLE = False
+
+try:
+    import cv2
+    import easyocr
+    EASYOCR_AVAILABLE = True
+except ImportError:
+    EASYOCR_AVAILABLE = False
+
 try:
     import pytesseract
-    OCR_AVAILABLE = True
+    TESSERACT_AVAILABLE = True
 except ImportError:
-    OCR_AVAILABLE = False
+    TESSERACT_AVAILABLE = False
+
+from sklearn.feature_extraction.text import TfidfVectorizer
+from sklearn.svm import LinearSVC
+from sklearn.pipeline import Pipeline
+
 
 # ==============================================================================
 # 1. PAGE CONFIG & AUTHENTIC INSTAGRAM LIGHT MODE CSS
@@ -48,7 +70,6 @@ header {visibility: hidden;}
     margin-bottom: 24px !important;
 }
 
-/* Reduce default horizontal gap between Streamlit columns */
 div[data-testid="stHorizontalBlock"] {
     gap: 0.25rem !important;
     align-items: center !important;
@@ -97,8 +118,6 @@ div[class*="st-key-story_btn_"] button:hover {
     transform: scale(1.04);
     color: #000000 !important;
 }
-
-/* First Circle ("Your story"): Grey ring + black '+' badge */
 div.st-key-story_btn_0 button[data-testid="stBaseButton-secondary"] {
     background: linear-gradient(#F4F4F4, #F4F4F4) padding-box,
                 linear-gradient(#D8D8D8, #D8D8D8) border-box !important;
@@ -122,7 +141,6 @@ div.st-key-story_btn_0 button::after {
     line-height: 1;
 }
 
-/* Story Name */
 .story-name {
     font-size: 11px !important;
     color: #262626 !important;
@@ -183,6 +201,16 @@ div.st-key-story_btn_0 button::after {
     line-height: 1.2;
 }
 .post-location { font-size: 11.5px; color: #737373; }
+.model-pill {
+    font-size: 10px;
+    font-weight: 600;
+    color: #555555;
+    background-color: #F2F3F5;
+    border: 1px solid #E4E6EB;
+    border-radius: 12px;
+    padding: 2px 8px;
+    white-space: nowrap;
+}
 
 /* Missing Photo Placeholder */
 .img-placeholder {
@@ -208,6 +236,12 @@ div.st-key-story_btn_0 button::after {
     line-height: 1.45;
     color: #000000;
     margin: 2px 0 2px 0;
+    cursor: context-menu;
+    border-radius: 4px;
+    transition: background-color 0.15s ease;
+}
+.post-caption:hover, .cm-hover-target:hover {
+    background-color: #FAFAFA;
 }
 .lemma-output {
     background-color: transparent;
@@ -217,6 +251,11 @@ div.st-key-story_btn_0 button::after {
     font-size: 13px;
     line-height: 1.45;
     color: #555555;
+}
+.lemma-model-hint {
+    font-size: 10.5px;
+    color: #8E8E8E;
+    margin-top: 2px;
 }
 .lemma-tag {
     font-size: 10.5px;
@@ -271,19 +310,15 @@ div[class*="st-key-scan_story_"] button:hover {
     color: #FFFFFF !important;
 }
 
-/* Action Bar Icons Size */
+/* Action Bar Icons */
 div.stButton > button span[data-testid="stIconMaterial"] {
     font-size: 22px !important;
     font-weight: 300 !important;
 }
-
-/* Filled Red Heart when Liked */
 div[class*="st-key-liked_"] button span[data-testid="stIconMaterial"] {
     color: #FF3040 !important;
     font-variation-settings: 'FILL' 1 !important;
 }
-
-/* Filled Black Bookmark when Saved */
 div[class*="st-key-saved_"] button span[data-testid="stIconMaterial"] {
     color: #000000 !important;
     font-variation-settings: 'FILL' 1 !important;
@@ -361,6 +396,9 @@ div[data-testid="stDialog"] div[role="dialog"] {
     align-items: flex-start;
     gap: 10px;
     margin-bottom: 4px;
+    cursor: context-menu;
+    border-radius: 6px;
+    padding: 2px 4px;
 }
 .cm-avatar {
     width: 32px;
@@ -375,14 +413,33 @@ div[data-testid="stDialog"] div[role="dialog"] {
     align-items: center;
     justify-content: center;
 }
+.right-click-tip {
+    font-size: 10.5px;
+    color: #8E8E8E;
+    text-align: center;
+    margin: -4px 0 8px 0;
+}
 </style>
 """, unsafe_allow_html=True)
 
 
 # ==============================================================================
-# 2. REAL HYBRID NLP BACKEND (FROM JUPYTER NOTEBOOK) + IMAGE OCR HELPER
+# 2. NLP BACKEND FROM IPYNB (Dictionary+Rule+NLTK, spaCy, Sentiment, EasyOCR)
 # ==============================================================================
 PARTICLES = {"lah", "la", "meh", "lor", "hor", "weh", "kan"}
+
+
+def clean_text(text: str) -> str:
+    """Exact clean_text() from LUXURO ipynb."""
+    if not isinstance(text, str):
+        return ""
+    text = text.lower()
+    text = re.sub(r"http\S+|www\S+|https\S+", "", text)
+    text = re.sub(r"@[A-Za-z0-9_]+", "", text)
+    text = re.sub(r"[^a-zA-Z0-9\s]", " ", text)
+    text = re.sub(r"\s+", " ", text).strip()
+    return text
+
 
 @st.cache_resource
 def load_nlp_resources():
@@ -403,6 +460,7 @@ def load_nlp_resources():
             df_roj["lemma"].astype(str).str.lower().str.strip()
         ))
 
+    # High-frequency base words & shortforms (from ipynb)
     rojak_map.update({
         "aku": "aku", "pun": "pun", "la": "lah", "macam": "macam",
         "orang": "orang", "kat": "dekat", "kau": "kau", "masa": "masa",
@@ -423,6 +481,7 @@ def load_nlp_resources():
             wnl = None
 
     return english_map, rojak_map, wnl
+
 
 english_map, rojak_map, wnl = load_nlp_resources()
 
@@ -484,6 +543,7 @@ def stem_malay_word(word: str, dictionary: dict = None) -> str:
     return word
 
 
+# --- MODEL 1: Dictionary + Rule-Based + NLTK (from ipynb) ---
 def lemmatize_token_instrumented(token: str):
     token_lower = token.lower().strip()
 
@@ -511,11 +571,7 @@ def lemmatize_token_instrumented(token: str):
     return collapsed, "OOV Fallback"
 
 
-def lemmatise_word(word: str):
-    return lemmatize_token_instrumented(word)
-
-
-def lemmatise_sentence(text: str) -> str:
+def lemmatise_rule_based(text: str) -> str:
     tokens = re.findall(r"[a-zA-Z0-9]+|[^\w\s]", text)
     lemmas = []
     for t in tokens:
@@ -527,19 +583,214 @@ def lemmatise_sentence(text: str) -> str:
     return re.sub(r"\s+([.,!?;:])", r"\1", " ".join(lemmas))
 
 
-def extract_text_from_image(img_source) -> str:
-    if not OCR_AVAILABLE:
-        return ""
+# --- MODEL 2: spaCy (en_core_web_sm) + Custom rojak_malay_lemmatizer (from ipynb) ---
+@st.cache_resource
+def load_spacy_rojak_model():
+    if not SPACY_AVAILABLE:
+        return None
     try:
-        img = Image.open(img_source)
-        raw_text = pytesseract.image_to_string(img)
-        return re.sub(r"\s+", " ", raw_text).strip()
+        if not Language.has_factory("rojak_malay_lemmatizer"):
+            @Language.component("rojak_malay_lemmatizer")
+            def rojak_malay_lemmatizer(doc):
+                for token in doc:
+                    token_lower = token.text.lower()
+                    if token_lower in PARTICLES:
+                        token.lemma_ = token_lower
+                        continue
+                    if token_lower in rojak_map:
+                        token.lemma_ = rojak_map[token_lower]
+                        continue
+                    collapsed = re.sub(r"(.)\1+", r"\1", token_lower)
+                    if collapsed in rojak_map:
+                        token.lemma_ = rojak_map[collapsed]
+                        continue
+                    stemmed_malay = stem_malay_word(collapsed, rojak_map)
+                    if stemmed_malay != collapsed:
+                        token.lemma_ = stemmed_malay
+                        continue
+                return doc
+
+        nlp_model = spacy.load("en_core_web_sm")
+        nlp_model.add_pipe("rojak_malay_lemmatizer", last=True)
+        return nlp_model
     except Exception:
-        return ""
+        return None
+
+
+spacy_rojak_nlp = load_spacy_rojak_model()
+
+
+def lemmatise_spacy(text: str) -> str:
+    if spacy_rojak_nlp is None:
+        return lemmatise_rule_based(text)
+    doc = spacy_rojak_nlp(str(text))
+    lemmas = [token.lemma_ for token in doc if not token.is_space]
+    return re.sub(r"\s+([.,!?;:])", r"\1", " ".join(lemmas))
+
+
+def lemmatise_by_model(text: str, model_type: str = "rule_dict") -> str:
+    if model_type == "spacy":
+        return lemmatise_spacy(text)
+    return lemmatise_rule_based(text)
+
+
+# --- SENTIMENT ANALYSIS MODEL (TF-IDF + LinearSVC from ipynb) ---
+@st.cache_resource
+def load_sentiment_model():
+    """Trains exact TF-IDF + LinearSVC pipeline from ipynb on combined_sentiment_dataset.csv."""
+    if os.path.exists("combined_sentiment_dataset.csv"):
+        df_sent = pd.read_csv("combined_sentiment_dataset.csv")
+        text_col = "cleaned_text" if "cleaned_text" in df_sent.columns else "raw_text"
+        df_sent = df_sent.dropna(subset=[text_col, "sentiment"]).copy()
+        df_sent["clean"] = df_sent[text_col].astype(str).apply(clean_text)
+
+        svc_pipe = Pipeline([
+            ("tfidf", TfidfVectorizer(max_features=5000, ngram_range=(1, 2))),
+            ("classifier", LinearSVC(C=1, class_weight="balanced", random_state=42)),
+        ])
+        svc_pipe.fit(df_sent["clean"], df_sent["sentiment"])
+        return svc_pipe, "TF-IDF + LinearSVC (ipynb)"
+    return None, "Lexicon Fallback (Upload combined_sentiment_dataset.csv)"
+
+
+sentiment_model, sentiment_model_name = load_sentiment_model()
+
+SENTIMENT_META = {
+    "Positive": {"emoji": "😊", "bg": "#E8F8F0", "color": "#137333", "border": "#A8DAB5"},
+    "Negative": {"emoji": "😞", "bg": "#FCE8E6", "color": "#C5221F", "border": "#F6AEA9"},
+    "Neutral":  {"emoji": "😐", "bg": "#F1F3F4", "color": "#3C4043", "border": "#DADCE0"},
+    "Mixed":    {"emoji": "🤔", "bg": "#FEF7E0", "color": "#B06000", "border": "#FDE293"},
+}
+
+
+def predict_sentiment(text: str):
+    cleaned = clean_text(text)
+    if sentiment_model is not None and cleaned:
+        label = str(sentiment_model.predict([cleaned])[0])
+        return label, sentiment_model_name
+
+    # Lightweight fallback only if combined_sentiment_dataset.csv is missing
+    pos_words = {"nice", "fun", "enjoy", "enjoyed", "best", "sedap", "happy", "love", "healthier", "berbaloi", "great"}
+    neg_words = {"stress", "expensive", "penat", "malas", "mahal", "larat", "bad", "sad", "susah", "tired"}
+    toks = set(cleaned.split())
+    p, n = len(toks & pos_words), len(toks & neg_words)
+    if p > 0 and n > 0:
+        return "Mixed", sentiment_model_name
+    if p > n:
+        return "Positive", sentiment_model_name
+    if n > p:
+        return "Negative", sentiment_model_name
+    return "Neutral", sentiment_model_name
+
+
+# --- IMAGE TEXT EXTRACTOR (EasyOCR + OpenCV from your OCR ipynb) ---
+@st.cache_resource
+def load_easyocr_reader():
+    if not EASYOCR_AVAILABLE:
+        return None
+    try:
+        return easyocr.Reader(["en"], gpu=False)
+    except Exception:
+        return None
+
+
+def merge_into_lines(words):
+    """Exact merge_into_lines() from your OCR ipynb."""
+    if not words:
+        return []
+    words = sorted(words, key=lambda w: w["y"] + w["h"] / 2)
+    groups, current = [], [words[0]]
+    for w in words[1:]:
+        cy = w["y"] + w["h"] / 2
+        ref = np.median([c["y"] + c["h"] / 2 for c in current])
+        tol = 0.5 * np.median([c["h"] for c in current])
+        if abs(cy - ref) <= tol:
+            current.append(w)
+        else:
+            groups.append(current)
+            current = [w]
+    groups.append(current)
+
+    lines = []
+    for g in groups:
+        g = sorted(g, key=lambda w: w["x"])
+        x1 = min(w["x"] for w in g)
+        y1 = min(w["y"] for w in g)
+        x2 = max(w["x"] + w["w"] for w in g)
+        y2 = max(w["y"] + w["h"] for w in g)
+        lines.append({
+            "text": " ".join(w["text"] for w in g),
+            "x": x1, "y": y1, "w": x2 - x1, "h": y2 - y1,
+            "conf": round(float(np.mean([w["conf"] for w in g])), 1),
+        })
+    return lines
+
+
+def draw_boxes(img_bgr, words):
+    """Exact draw_boxes() from your OCR ipynb."""
+    out = img_bgr.copy()
+    for w in words:
+        cv2.rectangle(
+            out,
+            (w["x"], w["y"]),
+            (w["x"] + w["w"], w["y"] + w["h"]),
+            (0, 200, 0),
+            2,
+        )
+    return out
+
+
+def extract_text_from_image(img_source, min_conf=50, upscale=1.0):
+    """Runs EasyOCR + OpenCV (from OCR ipynb), falling back to Tesseract if needed."""
+    reader = load_easyocr_reader()
+    if reader is not None and EASYOCR_AVAILABLE:
+        try:
+            pil_img = Image.open(img_source).convert("RGB")
+            img_bgr = cv2.cvtColor(np.array(pil_img), cv2.COLOR_RGB2BGR)
+            if upscale != 1.0:
+                img_bgr = cv2.resize(img_bgr, None, fx=upscale, fy=upscale, interpolation=cv2.INTER_CUBIC)
+            gray = cv2.cvtColor(img_bgr, cv2.COLOR_BGR2GRAY)
+            results = reader.readtext(
+                gray,
+                mag_ratio=2,
+                text_threshold=0.5,
+                low_text=0.3,
+                width_ths=1.0,
+                height_ths=1.0,
+                ycenter_ths=0.6,
+            )
+            words = []
+            for box, text, conf in results:
+                text = text.strip()
+                conf_pct = float(conf) * 100
+                if text and conf_pct >= min_conf:
+                    xs = [int(p[0]) for p in box]
+                    ys = [int(p[1]) for p in box]
+                    x, y = min(xs), min(ys)
+                    words.append({
+                        "text": text, "x": x, "y": y,
+                        "w": max(xs) - x, "h": max(ys) - y,
+                        "conf": round(conf_pct, 1),
+                    })
+            lines = merge_into_lines(words)
+            extracted = " ".join(w["text"] for w in lines).strip()
+            boxed_rgb = cv2.cvtColor(draw_boxes(img_bgr, lines), cv2.COLOR_BGR2RGB) if lines else None
+            return extracted, boxed_rgb, "EasyOCR + OpenCV"
+        except Exception:
+            pass
+
+    if TESSERACT_AVAILABLE:
+        try:
+            img = Image.open(img_source)
+            raw_text = pytesseract.image_to_string(img)
+            return re.sub(r"\s+", " ", raw_text).strip(), None, "Tesseract OCR"
+        except Exception:
+            pass
+
+    return "", None, "OCR Unavailable"
 
 
 def resolve_image_path(base_path: str):
-    """Finds the image regardless of whether it is .jpg, .jpeg, or .png."""
     if not base_path:
         return None
     if os.path.exists(base_path):
@@ -552,7 +803,116 @@ def resolve_image_path(base_path: str):
 
 
 # ==============================================================================
-# 3. SESSION STATE (Stories & Posts)
+# 2.5 CUSTOM RIGHT-CLICK SENTIMENT POPUP (No Copy/Paste Browser Menu!)
+# ==============================================================================
+def inject_right_click_sentiment_js():
+    """Intercepts right-click on any element with .sentiment-target and shows a clean Sentiment popup."""
+    components.html("""
+    <script>
+    (function() {
+        try {
+            const doc = window.parent.document;
+
+            // Create popup element once
+            let popup = doc.getElementById("ig-sentiment-popup");
+            if (!popup) {
+                popup = doc.createElement("div");
+                popup.id = "ig-sentiment-popup";
+                popup.style.cssText = `
+                    position: fixed;
+                    z-index: 999999;
+                    display: none;
+                    min-width: 195px;
+                    max-width: 260px;
+                    background: #FFFFFF;
+                    border: 1px solid #DBDBDB;
+                    border-radius: 14px;
+                    box-shadow: 0 10px 28px rgba(0, 0, 0, 0.16);
+                    padding: 10px 13px;
+                    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+                    pointer-events: auto;
+                `;
+                doc.body.appendChild(popup);
+            }
+
+            if (!doc.__igSentimentBound) {
+                doc.__igSentimentBound = true;
+
+                doc.addEventListener("contextmenu", function(e) {
+                    const target = e.target.closest(".sentiment-target");
+                    if (!target) {
+                        popup.style.display = "none";
+                        return;
+                    }
+                    // Suppress default browser menu (no Copy/Paste!)
+                    e.preventDefault();
+                    e.stopPropagation();
+
+                    const label = target.getAttribute("data-sentiment") || "Neutral";
+                    const emoji = target.getAttribute("data-emoji") || "😐";
+                    const bg    = target.getAttribute("data-bg") || "#F1F3F4";
+                    const color = target.getAttribute("data-color") || "#3C4043";
+                    const bdr   = target.getAttribute("data-border") || "#DADCE0";
+                    const model = target.getAttribute("data-model") || "TF-IDF + LinearSVC";
+
+                    popup.innerHTML = `
+                        <div style="font-size:10px; font-weight:700; text-transform:uppercase; letter-spacing:0.6px; color:#8E8E8E; margin-bottom:6px;">
+                            Sentiment Analysis
+                        </div>
+                        <div style="display:inline-flex; align-items:center; gap:6px; background:${bg}; color:${color}; border:1px solid ${bdr}; border-radius:20px; padding:4px 11px; font-size:13.5px; font-weight:700;">
+                            <span>${emoji}</span>
+                            <span>${label}</span>
+                        </div>
+                        <div style="font-size:10px; color:#8E8E8E; margin-top:7px; border-top:1px solid #F0F0F0; padding-top:5px;">
+                            Model: <b style="color:#555555;">${model}</b>
+                        </div>
+                    `;
+
+                    popup.style.display = "block";
+                    const rect = popup.getBoundingClientRect();
+                    const vw = window.parent.innerWidth;
+                    const vh = window.parent.innerHeight;
+                    let left = e.clientX;
+                    let top  = e.clientY;
+                    if (left + rect.width > vw - 12) left = vw - rect.width - 12;
+                    if (top + rect.height > vh - 12) top = vh - rect.height - 12;
+                    popup.style.left = Math.max(8, left) + "px";
+                    popup.style.top  = Math.max(8, top) + "px";
+                }, true);
+
+                doc.addEventListener("click", function() {
+                    popup.style.display = "none";
+                });
+                doc.addEventListener("keydown", function(e) {
+                    if (e.key === "Escape") popup.style.display = "none";
+                });
+                doc.addEventListener("scroll", function() {
+                    popup.style.display = "none";
+                }, true);
+            }
+        } catch (err) {
+            console.warn("Sentiment context menu init skipped:", err);
+        }
+    })();
+    </script>
+    """, height=0)
+
+
+def sentiment_attrs(text: str) -> str:
+    label, model_name = predict_sentiment(text)
+    meta = SENTIMENT_META.get(label, SENTIMENT_META["Neutral"])
+    return (
+        f'data-sentiment="{html.escape(label, quote=True)}" '
+        f'data-emoji="{meta["emoji"]}" '
+        f'data-bg="{meta["bg"]}" '
+        f'data-color="{meta["color"]}" '
+        f'data-border="{meta["border"]}" '
+        f'data-model="{html.escape(model_name, quote=True)}"'
+    )
+
+
+# ==============================================================================
+# 3. SESSION STATE (Stories & 2 Posts: 1 Model per Post, 4 Comments each)
 # ==============================================================================
 if "active_tab" not in st.session_state:
     st.session_state.active_tab = "home"
@@ -561,54 +921,19 @@ if "active_story_id" not in st.session_state:
 
 if "stories" not in st.session_state:
     st.session_state.stories = [
-        {
-            "id": 0,
-            "name": "Your story",
-            "initials": "JM",
-            "is_you": True,
-            "time": "Upload",
-            "image": None,
-            "fallback_text": "",
-        },
-        {
-            "id": 1,
-            "name": "britnchan",
-            "initials": "BC",
-            "is_you": False,
-            "time": "2h",
-            "image": "images/story1.jpg",
-            "fallback_text": "Promo arini je! Beli 2 kopi dapat free cake, mmg berbaloi gila!",
-        },
-        {
-            "id": 2,
-            "name": "bell_lh",
-            "initials": "BL",
-            "is_you": False,
-            "time": "4h",
-            "image": "images/story2.jpg",
-            "fallback_text": "Saye xleh fokus studying sbb laparrrr nak makan2 kat mamak.",
-        },
-        {
-            "id": 3,
-            "name": "kl_food",
-            "initials": "KF",
-            "is_you": False,
-            "time": "6h",
-            "image": "images/story3.jpg",
-            "fallback_text": "New cafe opening tmr! Coffee sedap dgn vibes mmg nice.",
-        },
-        {
-            "id": 4,
-            "name": "tarumt",
-            "initials": "TR",
-            "is_you": False,
-            "time": "9h",
-            "image": "images/story4.jpg",
-            "fallback_text": "Pls submit assignment before 5pm arini, jgn lupa check format!",
-        },
+        {"id": 0, "name": "Your story", "initials": "JM", "is_you": True, "time": "Upload", "image": None, "fallback_text": ""},
+        {"id": 1, "name": "britnchan", "initials": "BC", "is_you": False, "time": "2h", "image": "images/story1.jpg",
+         "fallback_text": "Promo arini je! Beli 2 kopi dapat free cake, mmg berbaloi gila!"},
+        {"id": 2, "name": "bell_lh", "initials": "BL", "is_you": False, "time": "4h", "image": "images/story2.jpg",
+         "fallback_text": "Saye xleh fokus studying sbb laparrrr nak makan kat mamak."},
+        {"id": 3, "name": "kl_food", "initials": "KF", "is_you": False, "time": "6h", "image": "images/story3.jpg",
+         "fallback_text": "New cafe opening tmr! Coffee sedap dgn vibes mmg nice."},
+        {"id": 4, "name": "tarumt", "initials": "TR", "is_you": False, "time": "9h", "image": "images/story4.jpg",
+         "fallback_text": "Pls submit assignment before 5pm arini, jgn lupa check format!"},
     ]
 
-if "posts" not in st.session_state or "reposts" not in st.session_state.posts[0]:
+# Reset posts if upgrading from older schema without model_type
+if "posts" not in st.session_state or "model_type" not in st.session_state.posts[0]:
     st.session_state.posts = [
         {
             "id": 1,
@@ -616,6 +941,8 @@ if "posts" not in st.session_state or "reposts" not in st.session_state.posts[0]
             "avatar": "JM",
             "location": "The Exchange 106, TRX",
             "image": "post1.jpeg",
+            "model_type": "rule_dict",
+            "model_label": "Dict + Rule-Based (NLTK)",
             "caption": "Visited a fintech company on the 77th floor with the gang today! The KL view from up here is crazy nice lah, learned a lot from the sharing session too.",
             "likes": 149,
             "liked": False,
@@ -637,7 +964,9 @@ if "posts" not in st.session_state or "reposts" not in st.session_state.posts[0]
             "avatar": "KF",
             "location": "Petaling Jaya, Selangor",
             "image": "images/post2.jpg",
-            "caption": "Good morning! Sarapan apa ye arini? Ikut je member nanti. I am super hungryyyy!",
+            "model_type": "spacy",
+            "model_label": "spaCy + Rojak Rules",
+            "caption": "Grocery prices are rising so fast lately, tak larat nak makan kat luar every day anymore. Started cooking at home dgn saving money je lah, penat tapi berbaloi!",
             "likes": 94,
             "liked": False,
             "reposts": 2,
@@ -646,32 +975,17 @@ if "posts" not in st.session_state or "reposts" not in st.session_state.posts[0]
             "show_lemma": False,
             "time": "8 hours ago",
             "comments": [
-                {"user": "aisyah_my", "text": "Jom pergi mamak dekat office, roti canai dgn teh tarik!", "show_lemma": False},
-            ],
-        },
-        {
-            "id": 3,
-            "username": "malaysia_vibes",
-            "avatar": "MV",
-            "location": "Bukit Bintang, KL",
-            "image": "images/post3.jpg",
-            "caption": "Everytime lapar je padahal baru makan nasi. Now scrolling food delivery nak order apa japgi.",
-            "likes": 215,
-            "liked": False,
-            "reposts": 5,
-            "shares": 41,
-            "saved": False,
-            "show_lemma": False,
-            "time": "1 day ago",
-            "comments": [
-                {"user": "daniel_tan", "text": "Same bro, smlm pun order supper pukul 1 pagi haha.", "show_lemma": False},
+                {"user": "aisyah_my", "text": "Betul tu, everything is getting so expensive nowadays, mmg stress bila tengok resit.", "show_lemma": False},
+                {"user": "daniel_tan", "text": "Home cooked food is healthier and sedap also! Keep it up bro.", "show_lemma": False},
+                {"user": "britnchan", "text": "Kat mana you beli barang dapur murah sikit? Running out of budget already.", "show_lemma": False},
+                {"user": "bell_lh", "text": "Actually cooking at home is fun lah, cuma malas nak basuh pinggan lepas makan je haha.", "show_lemma": False},
             ],
         },
     ]
 
 
 # ==============================================================================
-# 3.5 INSTAGRAM BOTTOM-SHEET COMMENTS DIALOG
+# 3.5 INSTAGRAM BOTTOM-SHEET COMMENTS DIALOG (Right-click any comment!)
 # ==============================================================================
 @st.dialog(" ", width="small")
 def open_comments_sheet(post_id: int):
@@ -680,15 +994,17 @@ def open_comments_sheet(post_id: int):
         return
 
     st.markdown('<div class="sheet-handle"></div><div class="sheet-title">Comments</div>', unsafe_allow_html=True)
+    st.markdown('<div class="right-click-tip">Right-click any comment to view Sentiment Analysis</div>', unsafe_allow_html=True)
 
     for idx, cm in enumerate(post["comments"]):
         initials = cm["user"][:2].upper()
+        attrs = sentiment_attrs(cm["text"])
         st.markdown(
-            f'<div class="cm-row">'
+            f'<div class="cm-row cm-hover-target sentiment-target" {attrs}>'
             f'<div class="cm-avatar">{initials}</div>'
             f'<div style="flex:1;">'
-            f'<div style="font-size:13px;"><b>{cm["user"]}</b> <span style="color:#8E8E8E; font-size:11.5px;">· 2h</span></div>'
-            f'<div style="font-size:13.5px; color:#000; margin-top:2px;">{cm["text"]}</div>'
+            f'<div style="font-size:13px;"><b>{html.escape(cm["user"])}</b> <span style="color:#8E8E8E; font-size:11.5px;">· 2h</span></div>'
+            f'<div style="font-size:13.5px; color:#000; margin-top:2px;">{html.escape(cm["text"])}</div>'
             f'</div></div>',
             unsafe_allow_html=True,
         )
@@ -699,8 +1015,14 @@ def open_comments_sheet(post_id: int):
             st.rerun()
 
         if cm["show_lemma"]:
-            cm_lemma = lemmatise_sentence(cm["text"])
-            st.markdown(f'<div class="lemma-output" style="margin-left:42px;">{cm_lemma}</div>', unsafe_allow_html=True)
+            cm_lemma = lemmatise_by_model(cm["text"], post["model_type"])
+            st.markdown(
+                f'<div class="lemma-output" style="margin-left:42px;">'
+                f'{html.escape(cm_lemma)}'
+                f'<div class="lemma-model-hint">Model: {post["model_label"]}</div>'
+                f'</div>',
+                unsafe_allow_html=True,
+            )
 
         st.markdown('<div style="margin-bottom:8px;"></div>', unsafe_allow_html=True)
 
@@ -717,7 +1039,7 @@ def open_comments_sheet(post_id: int):
 
 
 # ==============================================================================
-# 4. STORY VIEWER MODE (When a Story circle is clicked)
+# 4. STORY VIEWER MODE (EasyOCR + OpenCV Scanner from your OCR ipynb)
 # ==============================================================================
 if st.session_state.active_tab == "story":
     story = next(
@@ -734,7 +1056,7 @@ if st.session_state.active_tab == "story":
             f'<div class="post-avatar">{story["initials"]}</div>'
             f'<div><div class="post-username">{story["name"]} '
             f'<span style="font-weight:400; color:#737373; font-size:12px;">· {story["time"]}</span></div>'
-            f'<div class="post-location">Story Image Scanner (OCR)</div></div></div>',
+            f'<div class="post-location">Story Image Scanner (EasyOCR + OpenCV)</div></div></div>',
             unsafe_allow_html=True,
         )
     with sh2:
@@ -743,28 +1065,46 @@ if st.session_state.active_tab == "story":
             st.session_state.active_story_id = None
             st.rerun()
 
+    with st.expander("OCR Settings (from OCR Notebook)", expanded=False):
+        min_conf = st.slider("Min Confidence (%)", 0, 100, 50, 5)
+        upscale = st.slider("Upscale Factor", 1.0, 3.0, 1.0, 0.5)
+        story_model = st.radio(
+            "Lemmatiser Model",
+            options=["spacy", "rule_dict"],
+            format_func=lambda x: "spaCy + Rojak Rules" if x == "spacy" else "Dict + Rule-Based (NLTK)",
+            horizontal=True,
+        )
+
     if story["is_you"]:
         uploaded = st.file_uploader("Upload a Story photo containing text", type=["jpg", "jpeg", "png"])
         if uploaded is not None:
             st.image(uploaded, use_container_width=True)
             if st.button("Scan & Lemmatise Text", key="scan_story_upload", use_container_width=True):
-                scanned = extract_text_from_image(uploaded)
+                with st.spinner("Scanning image text..."):
+                    scanned, boxed_img, engine_used = extract_text_from_image(uploaded, min_conf=min_conf, upscale=upscale)
                 if scanned:
-                    lemma_res = lemmatise_sentence(scanned)
+                    if boxed_img is not None:
+                        st.image(boxed_img, caption=f"Detected Text Regions ({engine_used})", use_container_width=True)
+                    lemma_res = lemmatise_by_model(scanned, story_model)
+                    s_label, s_model = predict_sentiment(scanned)
+                    s_meta = SENTIMENT_META.get(s_label, SENTIMENT_META["Neutral"])
                     st.markdown(
                         f'<div class="lemma-output" style="margin-top:8px;">'
-                        f'<div class="lemma-tag">Scanned Text (OCR)</div><div>{scanned}</div><br>'
-                        f'<div class="lemma-tag">Lemmatised</div><div>{lemma_res}</div>'
+                        f'<div class="lemma-tag">Scanned Text ({engine_used})</div><div>{html.escape(scanned)}</div><br>'
+                        f'<div class="lemma-tag">Lemmatised</div><div>{html.escape(lemma_res)}</div><br>'
+                        f'<div class="lemma-tag">Sentiment ({s_model})</div>'
+                        f'<span style="display:inline-block; background:{s_meta["bg"]}; color:{s_meta["color"]}; border:1px solid {s_meta["border"]}; border-radius:14px; padding:2px 10px; font-weight:700; font-size:12px;">'
+                        f'{s_meta["emoji"]} {s_label}</span>'
                         f'</div>',
                         unsafe_allow_html=True,
                     )
                 else:
-                    st.warning("No readable text detected in this photo. Try a clearer image with printed text.")
+                    st.warning("No readable text detected. Try lowering Min Confidence or increasing Upscale.")
         else:
             st.markdown(
                 '<div class="img-placeholder">'
                 '<div style="font-size:14px; font-weight:600; color:#555;">Live Story OCR Scanner</div>'
-                '<div style="font-size:12px; margin-top:6px;">Upload any screenshot or photo with Malay-English text above to scan and lemmatise it.</div>'
+                '<div style="font-size:12px; margin-top:6px;">Upload any photo with Malay-English text above to detect text boxes, lemmatise, and analyze sentiment.</div>'
                 '</div>',
                 unsafe_allow_html=True,
             )
@@ -783,18 +1123,29 @@ if st.session_state.active_tab == "story":
             )
 
         if st.button("Scan & Lemmatise Text", key=f"scan_story_{story['id']}", use_container_width=True):
-            scanned = extract_text_from_image(valid_story_img) if valid_story_img else ""
-            used_fallback = False
+            boxed_img = None
+            engine_used = "Demo Preview"
+            scanned = ""
+            if valid_story_img:
+                with st.spinner("Scanning image text..."):
+                    scanned, boxed_img, engine_used = extract_text_from_image(valid_story_img, min_conf=min_conf, upscale=upscale)
             if not scanned:
                 scanned = story["fallback_text"]
-                used_fallback = True
+                engine_used = "Demo Preview"
 
-            lemma_res = lemmatise_sentence(scanned)
-            note = " (Demo Preview)" if used_fallback else " (OCR)"
+            if boxed_img is not None:
+                st.image(boxed_img, caption=f"Detected Text Regions ({engine_used})", use_container_width=True)
+
+            lemma_res = lemmatise_by_model(scanned, story_model)
+            s_label, s_model = predict_sentiment(scanned)
+            s_meta = SENTIMENT_META.get(s_label, SENTIMENT_META["Neutral"])
             st.markdown(
                 f'<div class="lemma-output" style="margin-top:8px;">'
-                f'<div class="lemma-tag">Scanned Text{note}</div><div>{scanned}</div><br>'
-                f'<div class="lemma-tag">Lemmatised</div><div>{lemma_res}</div>'
+                f'<div class="lemma-tag">Scanned Text ({engine_used})</div><div>{html.escape(scanned)}</div><br>'
+                f'<div class="lemma-tag">Lemmatised</div><div>{html.escape(lemma_res)}</div><br>'
+                f'<div class="lemma-tag">Sentiment ({s_model})</div>'
+                f'<span style="display:inline-block; background:{s_meta["bg"]}; color:{s_meta["color"]}; border:1px solid {s_meta["border"]}; border-radius:14px; padding:2px 10px; font-weight:700; font-size:12px;">'
+                f'{s_meta["emoji"]} {s_label}</span>'
                 f'</div>',
                 unsafe_allow_html=True,
             )
@@ -832,6 +1183,7 @@ else:
                 st.markdown(f'<div class="story-name">{s["name"]}</div>', unsafe_allow_html=True)
 
         st.markdown('<div class="stories-divider"></div>', unsafe_allow_html=True)
+        st.markdown('<div class="right-click-tip">Tip: Right-click any post caption or comment for Sentiment Analysis</div>', unsafe_allow_html=True)
 
         for post in st.session_state.posts:
             pid = post["id"]
@@ -842,7 +1194,7 @@ else:
                 f'<div class="post-avatar">{post["avatar"]}</div>'
                 f'<div><div class="post-username">{post["username"]}</div>'
                 f'<div class="post-location">{post["location"]}</div></div></div>'
-                f'<div style="color:#000; font-weight:700; font-size:16px;">⋯</div></div>'
+                f'<div class="model-pill">{post["model_label"]}</div></div>'
             )
             st.markdown(header_html, unsafe_allow_html=True)
 
@@ -880,8 +1232,12 @@ else:
                     post["saved"] = not post["saved"]
                     st.rerun()
 
+            # Right-clickable Caption with Sentiment Analysis
+            cap_attrs = sentiment_attrs(post["caption"])
             st.markdown(
-                f'<div class="post-caption"><b>{post["username"]}</b> {post["caption"]}</div>',
+                f'<div class="post-caption sentiment-target" {cap_attrs}>'
+                f'<b>{html.escape(post["username"])}</b> {html.escape(post["caption"])}'
+                f'</div>',
                 unsafe_allow_html=True,
             )
 
@@ -891,24 +1247,37 @@ else:
                 st.rerun()
 
             if post["show_lemma"]:
-                lemma_res = lemmatise_sentence(post["caption"])
-                st.markdown(f'<div class="lemma-output">{lemma_res}</div>', unsafe_allow_html=True)
+                lemma_res = lemmatise_by_model(post["caption"], post["model_type"])
+                st.markdown(
+                    f'<div class="lemma-output">'
+                    f'{html.escape(lemma_res)}'
+                    f'<div class="lemma-model-hint">Model: {post["model_label"]}</div>'
+                    f'</div>',
+                    unsafe_allow_html=True,
+                )
 
             st.markdown('<div class="post-divider"></div>', unsafe_allow_html=True)
 
-    # --- TAB 2: WORD LEMMATISER ---
+    # --- TAB 2: WORD / SENTENCE LEMMATISER & SENTIMENT TESTER ---
     elif st.session_state.active_tab == "word":
-        st.markdown('<div style="font-size:16px; font-weight:700; margin:10px 0 4px 0;">Word Lemmatiser</div>', unsafe_allow_html=True)
-        st.caption("Enter any Malay, English, or Bahasa Rojak word to get its root form.")
-        word_input = st.text_input("Search word", placeholder="e.g., menyanyikan, kat, sangaaattt, running", label_visibility="collapsed")
-        if word_input and word_input.strip():
-            root, stage = lemmatise_word(word_input)
+        st.markdown('<div style="font-size:16px; font-weight:700; margin:10px 0 4px 0;">NLP Lab (Dict+Rule vs. spaCy)</div>', unsafe_allow_html=True)
+        st.caption("Compare both lemmatisation models and test Sentiment Analysis live.")
+        text_input = st.text_input("Enter word or sentence", placeholder="e.g., Aku menyanyikan lagu kat rumah sangaaattt best lah!", label_visibility="collapsed")
+        if text_input and text_input.strip():
+            raw = text_input.strip()
+            rule_out = lemmatise_rule_based(raw)
+            spacy_out = lemmatise_spacy(raw)
+            s_label, s_model = predict_sentiment(raw)
+            s_meta = SENTIMENT_META.get(s_label, SENTIMENT_META["Neutral"])
+
             st.markdown(
-                f'<div class="lemma-output" style="text-align:center; padding:16px; background:#F8F9FA; border-radius:8px; margin-top:8px;">'
-                f'<span style="font-size:18px; font-weight:700; color:#000;">{word_input.strip()}</span>'
-                f'<span style="font-size:18px; margin:0 10px;">➔</span>'
-                f'<span style="font-size:18px; font-weight:700; color:#0095F6;">{root}</span>'
-                f'<div style="font-size:11px; color:#737373; margin-top:6px;">Stage: <b>{stage}</b></div></div>',
+                f'<div style="background:#F8F9FA; border-radius:10px; padding:12px; margin-top:8px; font-size:13px;">'
+                f'<div class="lemma-tag">Dict + Rule-Based (NLTK)</div><div style="margin-bottom:8px; color:#000;">{html.escape(rule_out)}</div>'
+                f'<div class="lemma-tag">spaCy (en_core_web_sm + Rojak Rules)</div><div style="margin-bottom:8px; color:#000;">{html.escape(spacy_out)}</div>'
+                f'<div class="lemma-tag">Sentiment Analysis ({s_model})</div>'
+                f'<span style="display:inline-block; background:{s_meta["bg"]}; color:{s_meta["color"]}; border:1px solid {s_meta["border"]}; border-radius:14px; padding:2px 10px; font-weight:700; font-size:12px;">'
+                f'{s_meta["emoji"]} {s_label}</span>'
+                f'</div>',
                 unsafe_allow_html=True,
             )
 
@@ -918,6 +1287,11 @@ else:
         with st.form("new_post_form"):
             username = st.text_input("Username", value="malaysia_student")
             location = st.text_input("Location", value="Kuala Lumpur, Malaysia")
+            model_choice = st.selectbox(
+                "Lemmatiser Model for this Post",
+                options=["spacy", "rule_dict"],
+                format_func=lambda x: "spaCy + Rojak Rules" if x == "spacy" else "Dict + Rule-Based (NLTK)",
+            )
             caption = st.text_area("Write a caption...", placeholder="Type a Bahasa Rojak caption...")
             uploaded_img = st.file_uploader("Upload Photo (optional)", type=["jpg", "jpeg", "png"])
             if st.form_submit_button("Share") and caption.strip():
@@ -934,6 +1308,8 @@ else:
                     "avatar": (username.strip()[:2] or "GU").upper(),
                     "location": location.strip() or "Malaysia",
                     "image": img_path,
+                    "model_type": model_choice,
+                    "model_label": "spaCy + Rojak Rules" if model_choice == "spacy" else "Dict + Rule-Based (NLTK)",
                     "caption": caption.strip(),
                     "likes": 1,
                     "liked": False,
@@ -959,8 +1335,11 @@ else:
     with b3:
         st.button("", icon=":material/send:", key="nav_dm", help="Messages", use_container_width=True)
     with b4:
-        if st.button("", icon=":material/search:", key="nav_word", help="Word Lemmatiser", use_container_width=True):
+        if st.button("", icon=":material/search:", key="nav_word", help="NLP Lab", use_container_width=True):
             st.session_state.active_tab = "word"
             st.rerun()
     with b5:
         st.button("", icon=":material/person:", key="nav_profile", help="Profile", use_container_width=True)
+
+# Inject the custom Right-Click Sentiment popup listener
+inject_right_click_sentiment_js()
