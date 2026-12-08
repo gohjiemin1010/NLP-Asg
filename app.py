@@ -40,11 +40,32 @@ from sklearn.pipeline import Pipeline
 
 
 # ==============================================================================
-# 1. PAGE CONFIG & AUTHENTIC INSTAGRAM LIGHT MODE CSS
+# 1. PAGE CONFIG (Real Instagram Logo Icon) & AUTHENTIC INSTAGRAM LIGHT MODE CSS
 # ==============================================================================
+IG_ICON_SVG = """
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 48 48">
+  <defs>
+    <radialGradient id="igGrad" cx="19.38" cy="42.035" r="44.899" gradientUnits="userSpaceOnUse">
+      <stop offset="0" stop-color="#fd5"/>
+      <stop offset=".328" stop-color="#ff543f"/>
+      <stop offset=".348" stop-color="#fc5245"/>
+      <stop offset=".504" stop-color="#e64771"/>
+      <stop offset=".643" stop-color="#d53e91"/>
+      <stop offset=".761" stop-color="#cc39a4"/>
+      <stop offset=".841" stop-color="#c837ab"/>
+    </radialGradient>
+  </defs>
+  <path fill="url(#igGrad)" d="M34.017,41.99l-20,0.019c-4.4,0.004-8.003-3.592-8.008-7.992l-0.019-20c-0.004-4.4,3.592-8.003,7.992-8.008l20-0.019c4.4-0.004,8.003,3.592,8.008,7.992l0.019,20C42.014,38.383,38.417,41.986,34.017,41.99z"/>
+  <path fill="#fff" d="M24,31c-3.859,0-7-3.14-7-7s3.141-7,7-7s7,3.14,7,7S27.859,31,24,31z M24,19c-2.757,0-5,2.243-5,5s2.243,5,5,5s5-2.243,5-5S26.757,19,24,19z"/>
+  <circle cx="31.5" cy="16.5" r="1.5" fill="#fff"/>
+  <path fill="#fff" d="M30,37H18c-3.859,0-7-3.14-7-7V18c0-3.86,3.141-7,7-7h12c3.859,0,7,3.14,7,7v12C37,33.86,33.859,37,30,37z M18,13c-2.757,0-5,2.243-5,5v12c0,2.757,2.243,5,5,5h12c2.757,0,5-2.243,5-5V18c0-2.757-2.243-5-5-5H18z"/>
+</svg>
+""".strip()
+IG_PAGE_ICON = "data:image/svg+xml;base64," + base64.b64encode(IG_ICON_SVG.encode("utf-8")).decode("utf-8")
+
 st.set_page_config(
     page_title="Instagram",
-    page_icon="📸",
+    page_icon=IG_PAGE_ICON,
     layout="centered",
     initial_sidebar_state="collapsed",
 )
@@ -161,6 +182,65 @@ div.st-key-story_btn_0 button::after {
     margin: 8px 0 10px 0;
 }
 
+/* Clean Single-Row Upload Bar for Your Story */
+div[data-testid="stFileUploader"] {
+    margin-bottom: 4px !important;
+}
+div[data-testid="stFileUploader"] section[data-testid="stFileUploaderDropzone"] {
+    min-height: 0px !important;
+    height: 42px !important;
+    padding: 4px 12px !important;
+    border-radius: 12px !important;
+    background-color: #F7F8FA !important;
+    border: 1px solid #E4E6EB !important;
+    display: flex !important;
+    flex-direction: row !important;
+    flex-wrap: nowrap !important;
+    align-items: center !important;
+    justify-content: space-between !important;
+    gap: 8px !important;
+    overflow: hidden !important;
+}
+div[data-testid="stFileUploaderDropzoneInstructions"] {
+    display: flex !important;
+    flex-direction: row !important;
+    flex-wrap: nowrap !important;
+    align-items: center !important;
+    gap: 6px !important;
+    margin: 0 !important;
+    min-width: 0 !important;
+}
+div[data-testid="stFileUploaderDropzoneInstructions"] > div {
+    display: flex !important;
+    flex-direction: row !important;
+    flex-wrap: nowrap !important;
+    align-items: center !important;
+    gap: 6px !important;
+    white-space: nowrap !important;
+}
+div[data-testid="stFileUploaderDropzoneInstructions"] span {
+    font-size: 12px !important;
+    font-weight: 600 !important;
+    color: #262626 !important;
+    white-space: nowrap !important;
+}
+div[data-testid="stFileUploaderDropzoneInstructions"] small {
+    font-size: 10.5px !important;
+    color: #8E8E8E !important;
+    white-space: nowrap !important;
+    overflow: hidden !important;
+    text-overflow: ellipsis !important;
+}
+div[data-testid="stFileUploaderDropzone"] button {
+    padding: 3px 10px !important;
+    font-size: 11.5px !important;
+    border-radius: 8px !important;
+    background-color: #FFFFFF !important;
+    border: 1px solid #DBDBDB !important;
+    white-space: nowrap !important;
+    flex-shrink: 0 !important;
+}
+
 /* 10-Second Animated Story Progress Bar */
 @keyframes storyTimer10s {
     from { width: 0%; }
@@ -247,27 +327,32 @@ div.st-key-story_btn_0 button::after {
     display: none;
     pointer-events: none;
 }
-/* Google Lens Style AR Overlay Pill Directly Over Original Text */
+/* Google Lens Style AR Overlay Pill Directly Covering Original Pill */
 .ar-lemma-pill {
     position: absolute;
     box-sizing: border-box;
-    background: #141416;
-    color: #FFFFFF;
-    border: 1px solid rgba(255, 255, 255, 0.22);
-    border-radius: 6px;
-    padding: 2px 6px;
-    font-size: 11px;
-    font-weight: 600;
-    line-height: 1.25;
-    display: inline-flex;
+    border-radius: 10px;
+    padding: 4px 8px;
+    font-weight: 700;
+    line-height: 1.22;
+    display: flex;
     align-items: center;
     justify-content: center;
     text-align: center;
     z-index: 15;
-    box-shadow: 0 2px 8px rgba(0, 0, 0, 0.35);
-    max-width: 92%;
+    box-shadow: 0 3px 12px rgba(0, 0, 0, 0.40);
     overflow: hidden;
-    text-overflow: ellipsis;
+    word-break: break-word;
+}
+.ar-lemma-pill.dark-pill {
+    background: #141416;
+    color: #FFFFFF;
+    border: 1px solid rgba(255, 255, 255, 0.22);
+}
+.ar-lemma-pill.light-pill {
+    background: #FFFFFF;
+    color: #141416;
+    border: 1px solid rgba(0, 0, 0, 0.12);
 }
 .story-ar-badge {
     position: absolute;
@@ -403,8 +488,9 @@ div.st-key-story_btn_0 button::after {
     font-size: 13.5px;
     color: #000000;
     line-height: 1.2;
+    white-space: nowrap;
 }
-.post-location { font-size: 11.5px; color: #737373; }
+.post-location { font-size: 11.5px; color: #737373; white-space: nowrap; }
 .model-pill {
     font-size: 10px;
     font-weight: 600;
@@ -530,6 +616,19 @@ div[class*="st-key-pop_reset_"] button {
     font-weight: 600 !important;
     width: 100% !important;
     margin-top: 4px !important;
+}
+
+/* Subtle Story Prev / Next Arrows */
+div[class*="st-key-story_prev_"] button,
+div[class*="st-key-story_next_"] button {
+    font-size: 18px !important;
+    font-weight: 400 !important;
+    color: #737373 !important;
+    padding: 0 4px !important;
+}
+div[class*="st-key-story_prev_"] button:hover,
+div[class*="st-key-story_next_"] button:hover {
+    color: #000000 !important;
 }
 
 /* Action Bar Icons */
@@ -873,48 +972,7 @@ def predict_sentiment(text: str):
     return "Neutral", sentiment_model_name
 
 
-# --- IMAGE TEXT EXTRACTOR (Real Bounding Boxes via EasyOCR OR Tesseract) ---
-@st.cache_resource
-def load_easyocr_reader():
-    if not EASYOCR_AVAILABLE:
-        return None
-    try:
-        return easyocr.Reader(["en"], gpu=False)
-    except Exception:
-        return None
-
-
-def merge_into_lines(words):
-    if not words:
-        return []
-    words = sorted(words, key=lambda w: w["y"] + w["h"] / 2)
-    groups, current = [], [words[0]]
-    for w in words[1:]:
-        cy = w["y"] + w["h"] / 2
-        ref = np.median([c["y"] + c["h"] / 2 for c in current])
-        tol = 0.55 * np.median([c["h"] for c in current])
-        if abs(cy - ref) <= tol:
-            current.append(w)
-        else:
-            groups.append(current)
-            current = [w]
-    groups.append(current)
-
-    lines = []
-    for g in groups:
-        g = sorted(g, key=lambda w: w["x"])
-        x1 = min(w["x"] for w in g)
-        y1 = min(w["y"] for w in g)
-        x2 = max(w["x"] + w["w"] for w in g)
-        y2 = max(w["y"] + w["h"] for w in g)
-        lines.append({
-            "text": " ".join(w["text"] for w in g),
-            "x": x1, "y": y1, "w": x2 - x1, "h": y2 - y1,
-            "conf": round(float(np.mean([w["conf"] for w in g])), 1),
-        })
-    return lines
-
-
+# --- IMAGE TEXT EXTRACTOR (Clean Pill-Masked Tesseract OCR) ---
 def load_upright_rgb(source) -> Image.Image:
     """Open + apply EXIF rotation (browsers do this, PIL does not)."""
     img = Image.open(source)
@@ -923,25 +981,23 @@ def load_upright_rgb(source) -> Image.Image:
 
 
 def find_caption_boxes(pil_img: Image.Image, max_side=640):
-    """Find big, solid, high-contrast text pills (white or black) like IG story captions.
-    Returns boxes in ORIGINAL pixel coords: [(x1, y1, x2, y2, kind), ...]"""
+    """Find big, solid, high-contrast text pills (white or black) like IG story captions."""
     W, H = pil_img.size
     scale = min(1.0, max_side / max(W, H))
-    small = pil_img.resize((max(1, int(W * scale)), max(1, int(H * scale))), Image.BILINEAR)
+    small = pil_img.resize((max(1, int(W * scale)), max(1, int(H * scale))), Image.Resampling.BILINEAR)
     arr = np.asarray(small).astype(np.int16)
     sh, sw = arr.shape[:2]
     mn, mx = arr.min(axis=2), arr.max(axis=2)
 
     masks = {
-        "light": mn > 225,          # white pill (dark text)
-        "dark": (mx < 40),          # black pill (light text)
+        "light": mn > 220,          # white pill (dark text)
+        "dark":  mx < 55,           # black pill (light text)
     }
     boxes = []
     for kind, m in masks.items():
-        # text strokes inside the pill are "holes" -> fill them
         m = ndi.binary_closing(m, structure=np.ones((3, 3)), iterations=1)
         m = ndi.binary_fill_holes(m)
-        lab, n = ndi.label(m)
+        lab, _n = ndi.label(m)
         for i, sl in enumerate(ndi.find_objects(lab), start=1):
             if sl is None:
                 continue
@@ -949,21 +1005,17 @@ def find_caption_boxes(pil_img: Image.Image, max_side=640):
             bh, bw = ys.stop - ys.start, xs.stop - xs.start
             area = (lab[sl] == i).sum()
             fill = area / float(bw * bh)
-            # pill-like: wide, solid, not tiny, not full screen, not touching the frame edge
             touches_edge = xs.start <= 1 or ys.start <= 1 or xs.stop >= sw - 1 or ys.stop >= sh - 1
-            if (bw >= 0.22 * sw and 0.025 * sh <= bh <= 0.30 * sh and bw / bh >= 1.8
-                    and fill >= 0.80 and not touches_edge):
+            if (bw >= 0.20 * sw and 0.025 * sh <= bh <= 0.35 * sh and bw / bh >= 1.5
+                    and fill >= 0.65 and not touches_edge):
                 boxes.append((int(xs.start / scale), int(ys.start / scale),
                               int(xs.stop / scale), int(ys.stop / scale), kind))
     return boxes
 
 
-_ALPHA_OK = re.compile(r"[A-Za-z]")
-
-
 def _clean_ocr_text(t: str) -> str:
     t = re.sub(r"(?<![A-Za-z0-9])\|(?![A-Za-z0-9])", " I ", t)   # lone "|" is almost always "I"
-    t = re.sub(r"[^A-Za-z0-9'\s]", " ", t)                      # drop emoji / symbols / junk
+    t = re.sub(r"[^A-Za-z0-9'\s]", " ", t)                      # drop emoji / symbols / hyphens
     toks = [w for w in t.split() if len(w) > 1 or w.lower() in {"i", "a"}]
     return " ".join(toks)
 
@@ -988,67 +1040,57 @@ def _otsu(a: np.ndarray) -> int:
     return th
 
 
-def _count_lines(binary_dark_text: np.ndarray) -> int:
-    """binary_dark_text: True where text pixel. Count text rows via horizontal projection."""
-    rows = binary_dark_text.mean(axis=1) > 0.02
-    runs, cur = 0, 0
-    for r in rows:
-        if r:
-            cur += 1
-        else:
-            if cur >= 3:
-                runs += 1
-            cur = 0
-    if cur >= 3:
-        runs += 1
-    return max(1, runs)
-
-
 def ocr_crop(crop: Image.Image, kind: str) -> str:
-    """OCR one caption pill. Several preprocessing variants, keep the most confident."""
-    g = ImageOps.autocontrast(ImageOps.grayscale(crop))
+    """Masks out sky/background corners outside stepped IG pills, then runs multi-line Tesseract (--psm 6)."""
+    g_raw = ImageOps.grayscale(crop)
+    arr = np.asarray(g_raw)
+
+    # Pad 2px False border so corners outside stepped 2-line pills are NEVER filled as holes!
     if kind == "dark":
-        g = ImageOps.invert(g)
-    a0 = np.asarray(g)
-    lines = _count_lines(a0 < _otsu(a0))
+        shell = np.pad(arr < 80, 2, mode="constant", constant_values=False)
+        pill_mask = ndi.binary_fill_holes(ndi.binary_closing(shell, structure=np.ones((5, 5))))[2:-2, 2:-2]
+        cleaned_arr = np.where(pill_mask, arr, 0).astype(np.uint8)
+        g = ImageOps.invert(ImageOps.autocontrast(Image.fromarray(cleaned_arr)))
+    else:
+        shell = np.pad(arr > 205, 2, mode="constant", constant_values=False)
+        pill_mask = ndi.binary_fill_holes(ndi.binary_closing(shell, structure=np.ones((5, 5))))[2:-2, 2:-2]
+        cleaned_arr = np.where(pill_mask, arr, 255).astype(np.uint8)
+        g = ImageOps.autocontrast(Image.fromarray(cleaned_arr))
+
     best_txt, best_score = "", -1.0
-    for per_line_px, mode in ((64, "otsu"), (80, "otsu"), (48, "gray")):
-        sc = per_line_px / max(1.0, g.height / lines)
-        gg = g.resize((max(1, int(g.width * sc)), max(1, int(g.height * sc))), Image.BICUBIC)
-        if mode == "otsu":
-            th = _otsu(np.asarray(gg))
-            gg = gg.point(lambda p: 255 if p > th else 0)
-        gg = ImageOps.expand(gg, border=30, fill=255)
-        data = pytesseract.image_to_data(gg, output_type=TessOutput.DICT, config="--oem 3 --psm 7")
-        words = [(w, float(c)) for w, c in zip(data["text"], data["conf"]) if w.strip() and float(c) >= 0]
+    for sc in (2.5, 3.5):
+        gg = g.resize((max(1, int(g.width * sc)), max(1, int(g.height * sc))), Image.Resampling.BICUBIC)
+        th = _otsu(np.asarray(gg))
+        gg_bin = gg.point(lambda p: 255 if p > th else 0)
+        gg_bin = ImageOps.expand(gg_bin, border=35, fill=255)
+        data = pytesseract.image_to_data(gg_bin, output_type=TessOutput.DICT, config="--oem 3 --psm 6")
+        words = [(w, float(c)) for w, c in zip(data["text"], data["conf"]) if w.strip() and float(c) >= 25]
         if not words:
             continue
         txt = _clean_ocr_text(" ".join(w for w, _ in words))
         score = float(np.mean([c for _, c in words]))
-        if not txt:
-            continue
-        if per_line_px == 160 and score >= 60:      # first variant is good enough -> stop
-            return txt
-        if score > best_score:
+        if txt and score > best_score:
             best_txt, best_score = txt, score
+        if best_score >= 82:
+            break
     return best_txt
 
 
-def fit_font_px(text: str, box_w: float, box_h: float, pad=6, min_px=9, max_px=26):
-    """Biggest font size that fits `text` (wrapped) inside the box."""
+def fit_font_px(text: str, box_w: float, box_h: float, pad=8, min_px=9, max_px=16):
+    """Biggest font size that fits `text` (wrapped) cleanly inside the pill box without clipping."""
     for fs in range(max_px, min_px - 1, -1):
-        chars_per_line = max(1, int((box_w - 2 * pad) / (fs * 0.56)))
+        chars_per_line = max(1, int((box_w - 2 * pad) / (fs * 0.60)))
         lines = -(-len(text) // chars_per_line)
-        if lines * fs * 1.25 <= box_h - 2 * pad + 2:
+        if lines * fs * 1.28 <= box_h - 2 * pad + 2:
             return fs
     return min_px
+
 
 TARGET_FRAME_W = 400
 TARGET_FRAME_MAX_H = 600
 
+
 def extract_ar_boxes_from_image(img_source, model_type="spacy", min_conf=50, upscale=1.0):
-    """Drop-in replacement. Returns (overlays, full_text, engine, error_msg).
-    overlay = {left, top, width, height (all in % of the image), font_px, orig, lemma, kind}"""
     if not TESSERACT_AVAILABLE:
         return [], "", "OCR Unavailable", "Add `pytesseract` to requirements.txt and `tesseract-ocr` to packages.txt."
     try:
@@ -1057,7 +1099,7 @@ def extract_ar_boxes_from_image(img_source, model_type="spacy", min_conf=50, ups
         return [], "", "OCR Error", f"Cannot open image ({type(e).__name__})."
 
     W, H = img.size
-    disp_h = min(TARGET_FRAME_MAX_H, TARGET_FRAME_W * H / W)   # size the browser will draw it at
+    disp_h = min(TARGET_FRAME_MAX_H, TARGET_FRAME_W * H / W)
     disp_w = disp_h * W / H
     k = disp_w / W
 
@@ -1066,19 +1108,22 @@ def extract_ar_boxes_from_image(img_source, model_type="spacy", min_conf=50, ups
         overlays, texts = [], []
         for (x1, y1, x2, y2, kind) in sorted(boxes, key=lambda b: b[1]):
             bh_px = y2 - y1
-            ix, iy = int(bh_px * 0.03), int(bh_px * 0.03)           # skip the rounded ends of the pill
-            crop = img.crop((x1 + ix, y1 + iy, x2 - ix, y2 - iy))
+            crop = img.crop((x1, y1, x2, y2))
             raw = ocr_crop(crop, kind)
-            if len(raw) < 3:
+            if len(raw) < 2:
                 continue
-            lemma = lemmatise_by_model(raw, model_type)             # <- your existing function
+            lemma = lemmatise_by_model(raw, model_type)
             if not lemma.strip():
                 continue
             overlays.append({
-                "left": round(x1 / W * 100, 2), "top": round(y1 / H * 100, 2),
-                "width": round((x2 - x1) / W * 100, 2), "height": round(bh_px / H * 100, 2),
+                "left": round(x1 / W * 100, 2),
+                "top": round(y1 / H * 100, 2),
+                "width": round((x2 - x1) / W * 100, 2),
+                "height": round(bh_px / H * 100, 2),
                 "font_px": fit_font_px(lemma, (x2 - x1) * k, bh_px * k),
-                "orig": raw, "lemma": lemma, "kind": kind,
+                "orig": raw,
+                "lemma": lemma,
+                "kind": kind,
             })
             texts.append(raw)
         if overlays:
@@ -1194,7 +1239,7 @@ def render_post_media(image_paths):
 
 
 # ==============================================================================
-# 2.6 JS INJECTORS (Reliable Right-Click Sentiment + Story Hold-to-Pause)
+# 2.6 JS INJECTORS (Right-Click Sentiment + Story Hold-to-Pause + Swipe/Auto-Next)
 # ==============================================================================
 def inject_interactive_js():
     components.html("""
@@ -1224,7 +1269,6 @@ def inject_interactive_js():
                 doc.body.appendChild(popup);
             }
 
-            // Always remove stale listeners and re-bind cleanly (fixes intermittent right-click & pause!)
             if (doc.__igCleanup) {
                 doc.__igCleanup();
             }
@@ -1270,20 +1314,53 @@ def inject_interactive_js():
             const hidePopup = () => { popup.style.display = "none"; };
             const onKeyDown = (e) => { if (e.key === "Escape") popup.style.display = "none"; };
 
-            // Story Press-and-Hold Pause (mouse or touch anywhere on .story-tall-frame)
+            // Story Hold-to-Pause + Swipe / Tap to Next/Prev Story + 10s Auto-Advance
+            let startX = 0;
+            let pressTime = 0;
+
             const pauseStory = (e) => {
                 if (e.target.closest(".story-tall-frame")) {
+                    startX = e.clientX;
+                    pressTime = Date.now();
                     const bar = doc.querySelector(".story-progress-fill");
                     const pill = doc.querySelector(".story-pause-pill");
                     if (bar) bar.style.animationPlayState = "paused";
                     if (pill) pill.style.display = "block";
                 }
             };
-            const resumeStory = () => {
+            const resumeStory = (e) => {
+                const frame = e.target && e.target.closest ? e.target.closest(".story-tall-frame") : null;
                 const bar = doc.querySelector(".story-progress-fill");
                 const pill = doc.querySelector(".story-pause-pill");
                 if (bar) bar.style.animationPlayState = "running";
                 if (pill) pill.style.display = "none";
+
+                if (frame) {
+                    const dx = e.clientX - startX;
+                    const heldMs = Date.now() - pressTime;
+                    const nextBtn = doc.querySelector('div[class*="st-key-story_next_"] button');
+                    const prevBtn = doc.querySelector('div[class*="st-key-story_prev_"] button');
+
+                    if (dx < -45 && nextBtn) {
+                        nextBtn.click();
+                    } else if (dx > 45 && prevBtn) {
+                        prevBtn.click();
+                    } else if (heldMs < 240) {
+                        const rect = frame.getBoundingClientRect();
+                        const relX = e.clientX - rect.left;
+                        if (relX > rect.width * 0.65 && nextBtn) {
+                            nextBtn.click();
+                        } else if (relX < rect.width * 0.35 && prevBtn) {
+                            prevBtn.click();
+                        }
+                    }
+                }
+            };
+            const onAnimEnd = (e) => {
+                if (e.target && e.target.classList && e.target.classList.contains("story-progress-fill")) {
+                    const nextBtn = doc.querySelector('div[class*="st-key-story_next_"] button');
+                    if (nextBtn) nextBtn.click();
+                }
             };
 
             doc.addEventListener("contextmenu", onContextMenu, true);
@@ -1293,6 +1370,7 @@ def inject_interactive_js():
             doc.addEventListener("pointerdown", pauseStory, true);
             doc.addEventListener("pointerup", resumeStory, true);
             doc.addEventListener("pointercancel", resumeStory, true);
+            doc.addEventListener("animationend", onAnimEnd, true);
 
             doc.__igCleanup = () => {
                 doc.removeEventListener("contextmenu", onContextMenu, true);
@@ -1302,6 +1380,7 @@ def inject_interactive_js():
                 doc.removeEventListener("pointerdown", pauseStory, true);
                 doc.removeEventListener("pointerup", resumeStory, true);
                 doc.removeEventListener("pointercancel", resumeStory, true);
+                doc.removeEventListener("animationend", onAnimEnd, true);
             };
         } catch (err) {}
     })();
@@ -1323,7 +1402,7 @@ def sentiment_attrs(text: str) -> str:
 
 
 # ==============================================================================
-# 3. SESSION STATE (Stories, Seen Status & Posts)
+# 3. SESSION STATE (Stories, Seen Status & Posts — Your Exact Paths & Names)
 # ==============================================================================
 if "active_tab" not in st.session_state:
     st.session_state.active_tab = "home"
@@ -1336,14 +1415,14 @@ if "seen_stories" not in st.session_state:
 
 if "stories" not in st.session_state or "avatar_img" not in st.session_state.stories[0]:
     st.session_state.stories = [
-        {"id": 0, "name": "Your story", "initials": "JM", "avatar_img": "images/avatar_jiemin.jpg", "is_you": True, "time": "Upload", "image": None, "fallback_text": ""},
-        {"id": 1, "name": "britnchan", "initials": "BC", "avatar_img": "images/avatar_britnchan.jpg", "is_you": False, "time": "2h", "image": "images/story1.jpg",
+        {"id": 0, "name": "Your story", "initials": "JM", "avatar_img": "images/head1.jpeg", "is_you": True, "time": "Upload", "image": None, "fallback_text": ""},
+        {"id": 1, "name": "britnchan", "initials": "BC", "avatar_img": "images/head2.jpeg", "is_you": False, "time": "2h", "image": "images/story1.jpg",
          "fallback_text": "Promo arini je! Beli 2 kopi dapat free cake, mmg berbaloi gila!"},
-        {"id": 2, "name": "bell_lh", "initials": "BL", "avatar_img": "images/avatar_bell.jpg", "is_you": False, "time": "4h", "image": "images/story2.jpg",
+        {"id": 2, "name": "bell_lh", "initials": "BL", "avatar_img": "images/head3.jpeg", "is_you": False, "time": "4h", "image": "images/story2.jpg",
          "fallback_text": "Malam ini walking bawah Supertree, the lights memang cantik gilaaa!"},
-        {"id": 3, "name": "kl_food", "initials": "KF", "avatar_img": "images/avatar_klfood.jpg", "is_you": False, "time": "6h", "image": "images/story3.jpg",
+        {"id": 3, "name": "kl_food", "initials": "KF", "avatar_img": "images/head4.jpeg", "is_you": False, "time": "6h", "image": "images/story3.jpg",
          "fallback_text": "New cafe opening tmr! Coffee sedap dgn vibes mmg nice."},
-        {"id": 4, "name": "tarumt", "initials": "TR", "avatar_img": "images/avatar_tarumt.jpg", "is_you": False, "time": "9h", "image": "images/story4.jpg",
+        {"id": 4, "name": "tarumt", "initials": "TR", "avatar_img": "images/head5.jpeg", "is_you": False, "time": "9h", "image": "images/story4.jpg",
          "fallback_text": "Pls submit assignment before 5pm arini, jgn lupa check format!"},
     ]
 
@@ -1353,7 +1432,7 @@ if "posts" not in st.session_state or "avatar_img" not in st.session_state.posts
             "id": 1,
             "username": "jiemin_10",
             "avatar": "JM",
-            "avatar_img": "images/avatar_jiemin.jpg",
+            "avatar_img": "images/head1.jpeg",
             "location": "The Exchange 106, TRX",
             "images": ["post1.jpeg", "images/post1_2.jpeg"],
             "model_type": "rule_dict",
@@ -1375,10 +1454,10 @@ if "posts" not in st.session_state or "avatar_img" not in st.session_state.posts
         },
         {
             "id": 2,
-            "username": "jiemin_10",
+            "username": "g_weinie",
             "avatar": "JM",
-            "avatar_img": "images/avatar_jiemin.jpg",
-            "location": "Chasing Sunset Cafe, KL",
+            "avatar_img": "images/head6.jpeg",
+            "location": "Chasing Sunset Cafe, Malacca",
             "images": ["images/post2.jpg", "images/post2_2.jpg"],
             "model_type": "spacy",
             "model_label": "spaCy + Rojak Rules",
@@ -1392,7 +1471,7 @@ if "posts" not in st.session_state or "avatar_img" not in st.session_state.posts
             "time": "8 hours ago",
             "comments": [
                 {"user": "britnchan", "avatar_img": "images/avatar_britnchan.jpg", "text": "Omg the platter looks soooo sedap and crispy! Love the cute heart ketchup on the fries!", "show_lemma": False},
-                {"user": "bell_lh", "avatar_img": "images/avatar_bell.jpg", "text": "Food looks great and tasty lah, cuma looks a bit oily and expensive for students haha.", "show_lemma": False},
+                {"user": "bell_lh", "avatar_img": "images/head3.jpeg", "text": "Food looks great and tasty lah, cuma looks a bit oily and expensive for students haha.", "show_lemma": False},
                 {"user": "daniel_tan", "avatar_img": "images/avatar_daniel.jpg", "text": "What Fujifilm disposable camera is that? And how much is the sharing platter kat there?", "show_lemma": False},
                 {"user": "aisyah_my", "avatar_img": "images/avatar_aisyah.jpg", "text": "Went there last weekend, the queue was super long and the service was quite slow lah.", "show_lemma": False},
             ],
@@ -1454,20 +1533,23 @@ def open_comments_sheet(post_id: int):
 
 
 # ==============================================================================
-# 4. STORY VIEWER MODE (10s Bar + Hold-to-Pause + Real OCR AR Overlay + Sleek ⋯)
+# 4. STORY VIEWER MODE (10s Bar + Swipe/Next Person + Pill-Masked OCR + Sleek ⋯)
 # ==============================================================================
 if st.session_state.active_tab == "story":
-    story = next(
-        (s for s in st.session_state.stories if s["id"] == st.session_state.active_story_id),
-        st.session_state.stories[0],
+    stories_list = st.session_state.stories
+    cur_idx = next(
+        (i for i, s in enumerate(stories_list) if s["id"] == st.session_state.active_story_id),
+        0,
     )
+    story = stories_list[cur_idx]
+
     # Mark this Story as seen so its ring turns grey on the Home Feed!
     if story["id"] != 0:
         st.session_state.seen_stories.add(story["id"])
 
     st.markdown('<div class="story-progress-bg"><div class="story-progress-fill"></div></div>', unsafe_allow_html=True)
 
-    sh1, sh_more, sh_close = st.columns([4.2, 0.9, 0.8])
+    sh1, sh_prev, sh_next, sh_more, sh_close = st.columns([3.5, 0.5, 0.5, 0.9, 0.7])
     with sh1:
         s_avatar = render_avatar_html(story.get("avatar_img", ""), story["initials"], css_class="post-avatar")
         st.markdown(
@@ -1478,6 +1560,26 @@ if st.session_state.active_tab == "story":
             f'<div class="post-location">Story</div></div></div>',
             unsafe_allow_html=True,
         )
+
+    with sh_prev:
+        if st.button("‹", key=f"story_prev_{story['id']}", help="Previous Story"):
+            st.session_state.story_scan_result = None
+            if cur_idx > 0:
+                st.session_state.active_story_id = stories_list[cur_idx - 1]["id"]
+            else:
+                st.session_state.active_tab = "home"
+                st.session_state.active_story_id = None
+            st.rerun()
+
+    with sh_next:
+        if st.button("›", key=f"story_next_{story['id']}", help="Next Story"):
+            st.session_state.story_scan_result = None
+            if cur_idx + 1 < len(stories_list):
+                st.session_state.active_story_id = stories_list[cur_idx + 1]["id"]
+            else:
+                st.session_state.active_tab = "home"
+                st.session_state.active_story_id = None
+            st.rerun()
 
     uploaded_story_file = None
     if story["is_you"]:
@@ -1526,6 +1628,7 @@ if st.session_state.active_tab == "story":
                         "story_id": story["id"],
                         "overlays": [{
                             "left": 8, "top": 40, "width": 84, "height": 18,
+                            "font_px": 14, "kind": "dark",
                             "orig": full_text, "lemma": lemmatise_by_model(full_text, story_model),
                         }],
                         "engine": "Demo Text",
@@ -1558,9 +1661,11 @@ if st.session_state.active_tab == "story":
     if has_ar:
         scan_beam_html = '<div class="scan-beam"></div>'
         for ov in res["overlays"]:
+            pill_cls = "light-pill" if ov.get("kind") == "light" else "dark-pill"
             ar_pills_html += (
-                f'<div class="ar-lemma-pill" '
-                f'style="left:{ov["left"]}%; top:{ov["top"]}%; min-width:{max(ov["width"], 12)}%;">'
+                f'<div class="ar-lemma-pill {pill_cls}" '
+                f'style="left:{ov["left"]}%; top:{ov["top"]}%; width:{ov["width"]}%; height:{ov["height"]}%; '
+                f'font-size:{ov.get("font_px", 13)}px;">'
                 f'{html.escape(ov["lemma"])}</div>'
             )
         s_meta = SENTIMENT_META.get(res["sentiment"], SENTIMENT_META["Neutral"])
