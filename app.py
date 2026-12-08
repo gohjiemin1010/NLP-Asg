@@ -1420,9 +1420,9 @@ if "stories" not in st.session_state or "avatar_img" not in st.session_state.sto
          "fallback_text": "Promo arini je! Beli 2 kopi dapat free cake, mmg berbaloi gila!"},
         {"id": 2, "name": "bell_lh", "initials": "BL", "avatar_img": "images/head3.jpeg", "is_you": False, "time": "4h", "image": "images/story2.jpg",
          "fallback_text": "Malam ini walking bawah Supertree, the lights memang cantik gilaaa!"},
-        {"id": 3, "name": "kl_food", "initials": "KF", "avatar_img": "images/head4.jpeg", "is_you": False, "time": "6h", "image": "images/story3.jpg",
+        {"id": 3, "name": "rouen_17", "initials": "KF", "avatar_img": "images/head4.jpeg", "is_you": False, "time": "6h", "image": "images/story3.jpg",
          "fallback_text": "New cafe opening tmr! Coffee sedap dgn vibes mmg nice."},
-        {"id": 4, "name": "tarumt", "initials": "TR", "avatar_img": "images/head5.jpeg", "is_you": False, "time": "9h", "image": "images/story4.jpg",
+        {"id": 4, "name": "tarumt", "initials": "TR", "avatar_img": "images/head8.png", "is_you": False, "time": "9h", "image": "images/story4.jpg",
          "fallback_text": "Pls submit assignment before 5pm arini, jgn lupa check format!"},
     ]
 
@@ -1446,10 +1446,10 @@ if "posts" not in st.session_state or "avatar_img" not in st.session_state.posts
             "show_lemma": False,
             "time": "5 hours ago",
             "comments": [
-                {"user": "jk2233", "avatar_img": "images/avatar_jk2233.jpg", "text": "The view from 77th floor is insane weh, looks like such a fun and awesome trip!", "show_lemma": False},
-                {"user": "yandi_103", "avatar_img": "images/avatar_yandi.jpg", "text": "The KL view is sooo nice lah, tapi 77th floor looks scary high, I am afraid of heights!", "show_lemma": False},
-                {"user": "koweiwei4694", "avatar_img": "images/avatar_koweiwei.jpg", "text": "Which fintech company did you guys visit kat TRX? Is it part of your uni module?", "show_lemma": False},
-                {"user": "ballbala_10", "avatar_img": "images/avatar_ballbala.jpg", "text": "So jealous lah, I stuck doing assignments all day, really tired and stressed already.", "show_lemma": False},
+                {"user": "jk2233", "avatar_img": "images/head9.jpeg", "text": "The view from 77th floor is insane weh, looks like such a fun and awesome trip!", "show_lemma": False},
+                {"user": "yandi_103", "avatar_img": "images/head7.jpeg", "text": "The KL view is sooo nice lah, tapi 77th floor looks scary high, I am afraid of heights!", "show_lemma": False},
+                {"user": "koweiwei4694", "avatar_img": "images/head11.jpeg", "text": "Which fintech company did you guys visit kat TRX? Is it part of your uni module?", "show_lemma": False},
+                {"user": "ballbala_10", "avatar_img": "images/head14.jpeg", "text": "So jealous lah, I stuck doing assignments all day, really tired and stressed already.", "show_lemma": False},
             ],
         },
         {
@@ -1470,10 +1470,10 @@ if "posts" not in st.session_state or "avatar_img" not in st.session_state.posts
             "show_lemma": False,
             "time": "8 hours ago",
             "comments": [
-                {"user": "britnchan", "avatar_img": "images/avatar_britnchan.jpg", "text": "Omg the platter looks soooo sedap and crispy! Love the cute heart ketchup on the fries!", "show_lemma": False},
+                {"user": "britnchan", "avatar_img": "images/head2.jpeg", "text": "Omg the platter looks soooo sedap and crispy! Love the cute heart ketchup on the fries!", "show_lemma": False},
                 {"user": "bell_lh", "avatar_img": "images/head3.jpeg", "text": "Food looks great and tasty lah, cuma looks a bit oily and expensive for students haha.", "show_lemma": False},
-                {"user": "daniel_tan", "avatar_img": "images/avatar_daniel.jpg", "text": "What Fujifilm disposable camera is that? And how much is the sharing platter kat there?", "show_lemma": False},
-                {"user": "aisyah_my", "avatar_img": "images/avatar_aisyah.jpg", "text": "Went there last weekend, the queue was super long and the service was quite slow lah.", "show_lemma": False},
+                {"user": "stellang0815", "avatar_img": "images/head12.jpeg", "text": "What Fujifilm disposable camera is that? And how much is the sharing platter kat there?", "show_lemma": False},
+                {"user": "aisyah_my", "avatar_img": "images/head10.jpeg", "text": "Went there last weekend, the queue was super long and the service was quite slow lah.", "show_lemma": False},
             ],
         },
     ]
