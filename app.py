@@ -10,6 +10,7 @@ from nltk.stem import WordNetLemmatizer
 import streamlit as st
 import streamlit.components.v1 as components
 from PIL import Image, ImageOps
+from scipy import ndimage as ndi
 
 # --- Optional heavy imports with safe fallback ---
 try:
@@ -1040,7 +1041,8 @@ def fit_font_px(text: str, box_w: float, box_h: float, pad=6, min_px=9, max_px=2
             return fs
     return min_px
 
-
+TARGET_FRAME_W = 400
+TARGET_FRAME_MAX_H = 600
 
 def extract_ar_boxes_from_image(img_source, model_type="spacy", min_conf=50, upscale=1.0):
     """Drop-in replacement. Returns (overlays, full_text, engine, error_msg).
