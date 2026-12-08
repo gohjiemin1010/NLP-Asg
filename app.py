@@ -251,7 +251,7 @@ div.st-key-story_btn_0 button::after {
 .ar-lemma-pill {
     position: absolute;
     box-sizing: border-box;
-    background: rgba(18, 18, 22, 0.94);
+    background: background: #141416;
     color: #FFFFFF;
     border: 1px solid rgba(255, 255, 255, 0.25);
     border-radius: 12px;
@@ -675,7 +675,7 @@ def load_nlp_resources():
     rojak_map.update({
         "aku": "aku", "pun": "pun", "la": "lah", "macam": "macam",
         "orang": "orang", "kat": "dekat", "kau": "kau", "masa": "masa",
-        "mak": "mak", "suka": "suka"
+        "mak": "mak", "suka": "suka", "semangat": "semangat"
     })
     english_map.update({"and": "and", "so": "so", "i": "i"})
 
@@ -1010,7 +1010,7 @@ def ocr_crop(crop: Image.Image, kind: str) -> str:
     a0 = np.asarray(g)
     lines = _count_lines(a0 < _otsu(a0))
     best_txt, best_score = "", -1.0
-    for per_line_px, mode in ((160, "otsu"), (100, "otsu"), (100, "gray")):
+    for per_line_px, mode in ((64, "otsu"), (80, "otsu"), (48, "gray")):
         sc = per_line_px / max(1.0, g.height / lines)
         gg = g.resize((max(1, int(g.width * sc)), max(1, int(g.height * sc))), Image.BICUBIC)
         if mode == "otsu":
@@ -1064,7 +1064,7 @@ def extract_ar_boxes_from_image(img_source, model_type="spacy", min_conf=50, ups
         overlays, texts = [], []
         for (x1, y1, x2, y2, kind) in sorted(boxes, key=lambda b: b[1]):
             bh_px = y2 - y1
-            ix, iy = int(bh_px * 0.30), int(bh_px * 0.08)           # skip the rounded ends of the pill
+            ix, iy = int(bh_px * 0.03), int(bh_px * 0.03)           # skip the rounded ends of the pill
             crop = img.crop((x1 + ix, y1 + iy, x2 - ix, y2 - iy))
             raw = ocr_crop(crop, kind)
             if len(raw) < 3:
