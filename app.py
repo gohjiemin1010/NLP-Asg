@@ -217,16 +217,16 @@ div.st-key-story_btn_0 button::after {
 }
 .story-media-wrap {
     position: relative;
-    width: 100%;
-    display: flex;
-    align-items: center;
-    justify-content: center;
+    display: inline-block;      /* shrink-wrap the image -> % positions are exact */
+    max-width: 100%;
+    line-height: 0;
 }
 .story-media-wrap img {
-    width: 100%;
-    max-height: 600px;
-    object-fit: contain;
     display: block;
+    width: auto;
+    height: auto;
+    max-width: 100%;
+    max-height: 600px;
     pointer-events: none;
     user-select: none;
     -webkit-user-drag: none;
@@ -249,15 +249,13 @@ div.st-key-story_btn_0 button::after {
 /* Google Lens Style AR Overlay Pill Directly Over Original Text */
 .ar-lemma-pill {
     position: absolute;
-    background: rgba(18, 18, 22, 0.88);
-    backdrop-filter: blur(6px);
-    -webkit-backdrop-filter: blur(6px);
+    box-sizing: border-box;
+    background: rgba(18, 18, 22, 0.94);
     color: #FFFFFF;
     border: 1px solid rgba(255, 255, 255, 0.25);
-    border-radius: 6px;
-    padding: 2px 6px;
-    font-size: 11.5px;
-    font-weight: 600;
+    border-radius: 12px;
+    padding: 3px 8px;
+    font-weight: 700;
     line-height: 1.25;
     display: flex;
     align-items: center;
@@ -914,99 +912,176 @@ def merge_into_lines(words):
     return lines
 
 
+def load_upright_rgb(source) -> Image.Image:
+    """Open + apply EXIF rotation (browsers do this, PIL does not)."""
+    img = Image.open(source)
+    img = ImageOps.exif_transpose(img)
+    return img.convert("RGB")
+
+
+def find_caption_boxes(pil_img: Image.Image, max_side=640):
+    """Find big, solid, high-contrast text pills (white or black) like IG story captions.
+    Returns boxes in ORIGINAL pixel coords: [(x1, y1, x2, y2, kind), ...]"""
+    W, H = pil_img.size
+    scale = min(1.0, max_side / max(W, H))
+    small = pil_img.resize((max(1, int(W * scale)), max(1, int(H * scale))), Image.BILINEAR)
+    arr = np.asarray(small).astype(np.int16)
+    sh, sw = arr.shape[:2]
+    mn, mx = arr.min(axis=2), arr.max(axis=2)
+
+    masks = {
+        "light": mn > 225,          # white pill (dark text)
+        "dark": (mx < 40),          # black pill (light text)
+    }
+    boxes = []
+    for kind, m in masks.items():
+        # text strokes inside the pill are "holes" -> fill them
+        m = ndi.binary_closing(m, structure=np.ones((3, 3)), iterations=1)
+        m = ndi.binary_fill_holes(m)
+        lab, n = ndi.label(m)
+        for i, sl in enumerate(ndi.find_objects(lab), start=1):
+            if sl is None:
+                continue
+            ys, xs = sl
+            bh, bw = ys.stop - ys.start, xs.stop - xs.start
+            area = (lab[sl] == i).sum()
+            fill = area / float(bw * bh)
+            # pill-like: wide, solid, not tiny, not full screen, not touching the frame edge
+            touches_edge = xs.start <= 1 or ys.start <= 1 or xs.stop >= sw - 1 or ys.stop >= sh - 1
+            if (bw >= 0.22 * sw and 0.025 * sh <= bh <= 0.30 * sh and bw / bh >= 1.8
+                    and fill >= 0.80 and not touches_edge):
+                boxes.append((int(xs.start / scale), int(ys.start / scale),
+                              int(xs.stop / scale), int(ys.stop / scale), kind))
+    return boxes
+
+
+_ALPHA_OK = re.compile(r"[A-Za-z]")
+
+
+def _clean_ocr_text(t: str) -> str:
+    t = re.sub(r"(?<![A-Za-z0-9])\|(?![A-Za-z0-9])", " I ", t)   # lone "|" is almost always "I"
+    t = re.sub(r"[^A-Za-z0-9'\s]", " ", t)                      # drop emoji / symbols / junk
+    toks = [w for w in t.split() if len(w) > 1 or w.lower() in {"i", "a"}]
+    return " ".join(toks)
+
+
+def _otsu(a: np.ndarray) -> int:
+    hist = np.bincount(a.ravel(), minlength=256).astype(float)
+    total, sum_all = a.size, float((np.arange(256) * hist).sum())
+    sum_b = w_b = 0.0
+    best, th = -1.0, 128
+    for t in range(256):
+        w_b += hist[t]
+        if w_b == 0:
+            continue
+        w_f = total - w_b
+        if w_f == 0:
+            break
+        sum_b += t * hist[t]
+        m_b, m_f = sum_b / w_b, (sum_all - sum_b) / w_f
+        var = w_b * w_f * (m_b - m_f) ** 2
+        if var > best:
+            best, th = var, t
+    return th
+
+
+def _count_lines(binary_dark_text: np.ndarray) -> int:
+    """binary_dark_text: True where text pixel. Count text rows via horizontal projection."""
+    rows = binary_dark_text.mean(axis=1) > 0.02
+    runs, cur = 0, 0
+    for r in rows:
+        if r:
+            cur += 1
+        else:
+            if cur >= 3:
+                runs += 1
+            cur = 0
+    if cur >= 3:
+        runs += 1
+    return max(1, runs)
+
+
+def ocr_crop(crop: Image.Image, kind: str) -> str:
+    """OCR one caption pill. Several preprocessing variants, keep the most confident."""
+    g = ImageOps.autocontrast(ImageOps.grayscale(crop))
+    if kind == "dark":
+        g = ImageOps.invert(g)
+    a0 = np.asarray(g)
+    lines = _count_lines(a0 < _otsu(a0))
+    best_txt, best_score = "", -1.0
+    for per_line_px, mode in ((160, "otsu"), (100, "otsu"), (100, "gray")):
+        sc = per_line_px / max(1.0, g.height / lines)
+        gg = g.resize((max(1, int(g.width * sc)), max(1, int(g.height * sc))), Image.BICUBIC)
+        if mode == "otsu":
+            th = _otsu(np.asarray(gg))
+            gg = gg.point(lambda p: 255 if p > th else 0)
+        gg = ImageOps.expand(gg, border=30, fill=255)
+        data = pytesseract.image_to_data(gg, output_type=TessOutput.DICT, config="--oem 3 --psm 6")
+        words = [(w, float(c)) for w, c in zip(data["text"], data["conf"]) if w.strip() and float(c) >= 0]
+        if not words:
+            continue
+        txt = _clean_ocr_text(" ".join(w for w, _ in words))
+        score = float(np.mean([c for _, c in words]))
+        if not txt:
+            continue
+        if per_line_px == 160 and score >= 60:      # first variant is good enough -> stop
+            return txt
+        if score > best_score:
+            best_txt, best_score = txt, score
+    return best_txt
+
+
+def fit_font_px(text: str, box_w: float, box_h: float, pad=6, min_px=9, max_px=26):
+    """Biggest font size that fits `text` (wrapped) inside the box."""
+    for fs in range(max_px, min_px - 1, -1):
+        chars_per_line = max(1, int((box_w - 2 * pad) / (fs * 0.56)))
+        lines = -(-len(text) // chars_per_line)
+        if lines * fs * 1.25 <= box_h - 2 * pad + 2:
+            return fs
+    return min_px
+
+
+
 def extract_ar_boxes_from_image(img_source, model_type="spacy", min_conf=50, upscale=1.0):
-    """Extracts REAL text & coordinates from the photo using EasyOCR or Tesseract image_to_data."""
-    # 1. Try EasyOCR + OpenCV (exact logic from Text Extractor.ipynb)
-    reader = load_easyocr_reader()
-    if reader is not None and EASYOCR_AVAILABLE:
-        try:
-            pil_img = Image.open(img_source).convert("RGB")
-            img_bgr = cv2.cvtColor(np.array(pil_img), cv2.COLOR_RGB2BGR)
-            if upscale != 1.0:
-                img_bgr = cv2.resize(img_bgr, None, fx=upscale, fy=upscale, interpolation=cv2.INTER_CUBIC)
-            img_h, img_w = img_bgr.shape[:2]
-            gray = cv2.cvtColor(img_bgr, cv2.COLOR_BGR2GRAY)
-            results = reader.readtext(
-                gray, mag_ratio=2, text_threshold=0.5, low_text=0.3,
-                width_ths=1.0, height_ths=1.0, ycenter_ths=0.6,
-            )
-            words = []
-            for box, text, conf in results:
-                text = text.strip()
-                conf_pct = float(conf) * 100
-                if text and conf_pct >= min_conf:
-                    xs = [int(p[0]) for p in box]
-                    ys = [int(p[1]) for p in box]
-                    x, y = min(xs), min(ys)
-                    words.append({"text": text, "x": x, "y": y, "w": max(xs) - x, "h": max(ys) - y, "conf": round(conf_pct, 1)})
+    """Drop-in replacement. Returns (overlays, full_text, engine, error_msg).
+    overlay = {left, top, width, height (all in % of the image), font_px, orig, lemma, kind}"""
+    if not TESSERACT_AVAILABLE:
+        return [], "", "OCR Unavailable", "Add `pytesseract` to requirements.txt and `tesseract-ocr` to packages.txt."
+    try:
+        img = load_upright_rgb(img_source)
+    except Exception as e:
+        return [], "", "OCR Error", f"Cannot open image ({type(e).__name__})."
 
-            lines = merge_into_lines(words)
-            overlays = []
-            for ln in lines:
-                lemma = lemmatise_by_model(ln["text"], model_type)
-                if lemma.strip():
-                    overlays.append({
-                        "left": round(ln["x"] / img_w * 100, 2),
-                        "top": round(ln["y"] / img_h * 100, 2),
-                        "width": round(ln["w"] / img_w * 100, 2),
-                        "height": round(ln["h"] / img_h * 100, 2),
-                        "orig": ln["text"],
-                        "lemma": lemma,
-                    })
-            if overlays:
-                full_text = " ".join(ln["text"] for ln in lines).strip()
-                return overlays, full_text, "EasyOCR + OpenCV", None
-        except Exception:
-            pass
+    W, H = img.size
+    disp_h = min(TARGET_FRAME_MAX_H, TARGET_FRAME_W * H / W)   # size the browser will draw it at
+    disp_w = disp_h * W / H
+    k = disp_w / W
 
-    # 2. Try Tesseract OCR with real bounding boxes (works cleanly on Streamlit Cloud with packages.txt)
-    if TESSERACT_AVAILABLE:
-        try:
-            pil_img = Image.open(img_source).convert("RGB")
-            scale = max(upscale, 1.5)
-            w_new, h_new = int(pil_img.width * scale), int(pil_img.height * scale)
-            resized = pil_img.resize((w_new, h_new), Image.Resampling.LANCZOS)
-            gray = ImageOps.autocontrast(ImageOps.grayscale(resized))
-
-            data = pytesseract.image_to_data(gray, output_type=TessOutput.DICT, config="--psm 11")
-            words = []
-            for i in range(len(data["text"])):
-                txt = data["text"][i].strip()
-                try:
-                    conf_val = float(data["conf"][i])
-                except Exception:
-                    conf_val = -1.0
-                if txt and re.search(r"[a-zA-Z0-9]", txt) and conf_val >= min_conf:
-                    words.append({
-                        "text": txt,
-                        "x": int(data["left"][i]),
-                        "y": int(data["top"][i]),
-                        "w": int(data["width"][i]),
-                        "h": int(data["height"][i]),
-                        "conf": conf_val,
-                    })
-
-            lines = merge_into_lines(words)
-            overlays = []
-            for ln in lines:
-                lemma = lemmatise_by_model(ln["text"], model_type)
-                if lemma.strip():
-                    overlays.append({
-                        "left": round(ln["x"] / w_new * 100, 2),
-                        "top": round(ln["y"] / h_new * 100, 2),
-                        "width": round(ln["w"] / w_new * 100, 2),
-                        "height": round(ln["h"] / h_new * 100, 2),
-                        "orig": ln["text"],
-                        "lemma": lemma,
-                    })
-            if overlays:
-                full_text = " ".join(ln["text"] for ln in lines).strip()
-                return overlays, full_text, "Tesseract OCR", None
-            return [], "", "Tesseract OCR", "No readable text detected in this photo. Try lowering Min Confidence in ⋯ → Advanced."
-        except Exception as e:
-            return [], "", "OCR Error", f"OCR engine missing on server ({type(e).__name__}). Add `tesseract-ocr` to `packages.txt` on GitHub."
-
-    return [], "", "OCR Unavailable", "OCR library not installed. Add `pytesseract` to `requirements.txt` and `tesseract-ocr` to `packages.txt`."
+    try:
+        boxes = find_caption_boxes(img)
+        overlays, texts = [], []
+        for (x1, y1, x2, y2, kind) in sorted(boxes, key=lambda b: b[1]):
+            bh_px = y2 - y1
+            ix, iy = int(bh_px * 0.30), int(bh_px * 0.08)           # skip the rounded ends of the pill
+            crop = img.crop((x1 + ix, y1 + iy, x2 - ix, y2 - iy))
+            raw = ocr_crop(crop, kind)
+            if len(raw) < 3:
+                continue
+            lemma = lemmatise_by_model(raw, model_type)             # <- your existing function
+            if not lemma.strip():
+                continue
+            overlays.append({
+                "left": round(x1 / W * 100, 2), "top": round(y1 / H * 100, 2),
+                "width": round((x2 - x1) / W * 100, 2), "height": round(bh_px / H * 100, 2),
+                "font_px": fit_font_px(lemma, (x2 - x1) * k, bh_px * k),
+                "orig": raw, "lemma": lemma, "kind": kind,
+            })
+            texts.append(raw)
+        if overlays:
+            return overlays, " ".join(texts), "Tesseract (caption-box mode)", None
+        return [], "", "Tesseract", "No caption box found. This scanner reads text inside a white/black caption pill."
+    except Exception as e:
+        return [], "", "OCR Error", f"{type(e).__name__}: {e}"
 
 
 # ==============================================================================
@@ -1481,7 +1556,8 @@ if st.session_state.active_tab == "story":
         for ov in res["overlays"]:
             ar_pills_html += (
                 f'<div class="ar-lemma-pill" '
-                f'style="left:{ov["left"]}%; top:{ov["top"]}%; width:{max(ov["width"], 16)}%; min-height:{max(ov["height"], 4.5)}%;">'
+                f'style="left:{ov["left"]}%; top:{ov["top"]}%; width:{ov["width"]}%; height:{ov["height"]}%; '
+                f'font-size:{ov.get("font_px", 13)}px;">'
                 f'{html.escape(ov["lemma"])}</div>'
             )
         s_meta = SENTIMENT_META.get(res["sentiment"], SENTIMENT_META["Neutral"])
