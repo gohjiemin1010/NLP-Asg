@@ -9,7 +9,7 @@ import nltk
 from nltk.stem import WordNetLemmatizer
 import streamlit as st
 import streamlit.components.v1 as components
-from PIL import Image
+from PIL import Image, ImageOps
 
 # --- Optional heavy imports with safe fallback ---
 try:
@@ -28,6 +28,7 @@ except ImportError:
 
 try:
     import pytesseract
+    from pytesseract import Output as TessOutput
     TESSERACT_AVAILABLE = True
 except ImportError:
     TESSERACT_AVAILABLE = False
@@ -73,7 +74,7 @@ header {visibility: hidden;}
 }
 
 div[data-testid="stHorizontalBlock"] {
-    gap: 0.25rem !important;
+    gap: 0.12rem !important;
     align-items: center !important;
 }
 
@@ -86,10 +87,10 @@ div[data-testid="stHorizontalBlock"] {
     text-align: center;
     line-height: 1.2;
     margin-top: 2px;
-    margin-bottom: 14px;
+    margin-bottom: 12px;
 }
 
-/* Clickable Story Circle Buttons */
+/* Slightly Larger, Tighter Story Circle Buttons (66px) */
 div[class*="st-key-story_btn_"],
 div[class*="st-key-story_btn_"] div[data-testid="stButton"] {
     display: flex !important;
@@ -97,24 +98,25 @@ div[class*="st-key-story_btn_"] div[data-testid="stButton"] {
     width: 100% !important;
 }
 div[class*="st-key-story_btn_"] button[data-testid="stBaseButton-secondary"] {
-    width: 58px !important;
-    height: 58px !important;
-    min-width: 58px !important;
-    min-height: 58px !important;
-    max-width: 58px !important;
-    max-height: 58px !important;
+    width: 66px !important;
+    height: 66px !important;
+    min-width: 66px !important;
+    min-height: 66px !important;
+    max-width: 66px !important;
+    max-height: 66px !important;
     aspect-ratio: 1 / 1 !important;
     border-radius: 50% !important;
     padding: 0 !important;
-    font-size: 15px !important;
+    font-size: 16px !important;
     font-weight: 600 !important;
     color: #333333 !important;
     background: linear-gradient(#F4F4F4, #F4F4F4) padding-box,
                 linear-gradient(45deg, #f09433 0%, #e6683c 25%, #dc2743 50%, #cc2366 75%, #bc1888 100%) border-box !important;
-    border: 2.5px solid transparent !important;
-    box-shadow: inset 0 0 0 2.5px #FFFFFF !important;
+    border: 2.8px solid transparent !important;
+    box-shadow: inset 0 0 0 2.8px #FFFFFF !important;
     position: relative !important;
     overflow: visible !important;
+    transition: transform 0.15s ease;
 }
 div[class*="st-key-story_btn_"] button:hover {
     transform: scale(1.04);
@@ -126,15 +128,15 @@ div.st-key-story_btn_0 button[data-testid="stBaseButton-secondary"] {
 div.st-key-story_btn_0 button::after {
     content: "+";
     position: absolute;
-    bottom: -2px;
-    right: -2px;
-    width: 19px;
-    height: 19px;
+    bottom: -1px;
+    right: -1px;
+    width: 20px;
+    height: 20px;
     border-radius: 50%;
     background-color: #000000;
     color: #FFFFFF;
     border: 2px solid #FFFFFF;
-    font-size: 12px;
+    font-size: 13px;
     font-weight: 700;
     display: flex;
     align-items: center;
@@ -147,7 +149,7 @@ div.st-key-story_btn_0 button::after {
     color: #262626 !important;
     text-align: center !important;
     width: 100% !important;
-    margin-top: -12px !important;
+    margin-top: -10px !important;
     margin-bottom: 0px !important;
     overflow: hidden;
     text-overflow: ellipsis;
@@ -158,7 +160,7 @@ div.st-key-story_btn_0 button::after {
     margin: 8px 0 10px 0;
 }
 
-/* 10-Second Animated Story Progress Bar (Pauses on mouse/touch hold) */
+/* 10-Second Animated Story Progress Bar */
 @keyframes storyTimer10s {
     from { width: 0%; }
     to   { width: 100%; }
@@ -194,7 +196,7 @@ div.st-key-story_btn_0 button::after {
     box-shadow: 0 0 18px 6px rgba(77, 163, 255, 0.75);
     z-index: 20;
     pointer-events: none;
-    animation: scanBeamSweep 1.6s ease-in-out 1 forwards;
+    animation: scanBeamSweep 1.5s ease-in-out 1 forwards;
 }
 
 /* Full-Screen Tall 9:16 Story Canvas */
@@ -211,6 +213,7 @@ div.st-key-story_btn_0 button::after {
     margin: 4px 0 6px 0;
     user-select: none;
     -webkit-user-select: none;
+    cursor: pointer;
 }
 .story-media-wrap {
     position: relative;
@@ -224,18 +227,36 @@ div.st-key-story_btn_0 button::after {
     max-height: 600px;
     object-fit: contain;
     display: block;
+    pointer-events: none;
+    user-select: none;
+    -webkit-user-drag: none;
+}
+.story-pause-pill {
+    position: absolute;
+    top: 12px;
+    left: 50%;
+    transform: translateX(-50%);
+    background: rgba(0, 0, 0, 0.65);
+    color: #FFFFFF;
+    font-size: 11px;
+    font-weight: 600;
+    padding: 4px 12px;
+    border-radius: 14px;
+    z-index: 30;
+    display: none;
+    pointer-events: none;
 }
 /* Google Lens Style AR Overlay Pill Directly Over Original Text */
 .ar-lemma-pill {
     position: absolute;
-    background: rgba(18, 18, 22, 0.84);
+    background: rgba(18, 18, 22, 0.88);
     backdrop-filter: blur(6px);
     -webkit-backdrop-filter: blur(6px);
     color: #FFFFFF;
     border: 1px solid rgba(255, 255, 255, 0.25);
     border-radius: 6px;
     padding: 2px 6px;
-    font-size: 12px;
+    font-size: 11.5px;
     font-weight: 600;
     line-height: 1.25;
     display: flex;
@@ -252,7 +273,7 @@ div.st-key-story_btn_0 button::after {
     bottom: 12px;
     left: 50%;
     transform: translateX(-50%);
-    background: rgba(18, 18, 22, 0.78);
+    background: rgba(18, 18, 22, 0.80);
     backdrop-filter: blur(8px);
     color: #FFFFFF;
     border: 1px solid rgba(255, 255, 255, 0.18);
@@ -282,7 +303,7 @@ div.st-key-story_btn_0 button::after {
     margin-bottom: 12px;
 }
 
-/* Adaptive Post Image Frame (Landscape centered with clean top/bottom space, NO cropping!) */
+/* Adaptive Post Image Frame (No cropping for landscape/portrait!) */
 .ig-carousel {
     display: flex;
     overflow-x: auto;
@@ -327,7 +348,6 @@ div.st-key-story_btn_0 button::after {
     font-weight: 600;
     padding: 3px 9px;
     border-radius: 12px;
-    letter-spacing: 0.3px;
 }
 .ig-dots {
     display: flex;
@@ -419,6 +439,7 @@ div.st-key-story_btn_0 button::after {
     line-height: 1.45;
     color: #000000;
     margin: 2px 0 2px 0;
+    padding: 3px 2px;
     cursor: context-menu;
     border-radius: 4px;
 }
@@ -430,6 +451,7 @@ div.st-key-story_btn_0 button::after {
     font-size: 13px;
     line-height: 1.45;
     color: #555555;
+    cursor: context-menu;
 }
 .lemma-model-hint {
     font-size: 10.5px;
@@ -476,19 +498,37 @@ div[data-testid="stPopover"] > button:hover {
     color: #737373 !important;
 }
 
-/* Primary Scan button inside the ⋯ popover */
+/* Sleek Popover Menu Styling */
+div[data-testid="stPopoverBody"] {
+    border-radius: 18px !important;
+    padding: 14px 16px !important;
+    box-shadow: 0 12px 32px rgba(0, 0, 0, 0.14) !important;
+    border: 1px solid #EFEFEF !important;
+    min-width: 230px !important;
+}
 div[class*="st-key-pop_scan_"] button {
-    background-color: #000000 !important;
+    background-color: #111111 !important;
     color: #FFFFFF !important;
-    border-radius: 10px !important;
-    padding: 7px 12px !important;
+    border-radius: 12px !important;
+    padding: 9px 14px !important;
     font-size: 13px !important;
     font-weight: 600 !important;
     width: 100% !important;
+    margin-top: 4px !important;
 }
 div[class*="st-key-pop_scan_"] button:hover {
     background-color: #333333 !important;
     color: #FFFFFF !important;
+}
+div[class*="st-key-pop_reset_"] button {
+    background-color: #F2F3F5 !important;
+    color: #262626 !important;
+    border-radius: 12px !important;
+    padding: 7px 14px !important;
+    font-size: 12.5px !important;
+    font-weight: 600 !important;
+    width: 100% !important;
+    margin-top: 4px !important;
 }
 
 /* Action Bar Icons */
@@ -575,7 +615,7 @@ div[data-testid="stDialog"] div[role="dialog"] {
     margin-bottom: 4px;
     cursor: context-menu;
     border-radius: 6px;
-    padding: 2px 4px;
+    padding: 4px 4px;
 }
 .cm-avatar {
     width: 32px;
@@ -602,7 +642,7 @@ div[data-testid="stDialog"] div[role="dialog"] {
 
 
 # ==============================================================================
-# 2. NLP BACKEND FROM IPYNB (Dictionary+Rule+NLTK, spaCy, Sentiment, EasyOCR)
+# 2. NLP BACKEND FROM IPYNB (Dictionary+Rule+NLTK, spaCy, Sentiment, OCR)
 # ==============================================================================
 PARTICLES = {"lah", "la", "meh", "lor", "hor", "weh", "kan"}
 
@@ -710,7 +750,6 @@ def stem_malay_word(word: str, dictionary: dict = None) -> str:
     return word
 
 
-# --- MODEL 1: Dictionary + Rule-Based + NLTK (No Punctuation) ---
 def lemmatize_token_instrumented(token: str):
     token_lower = token.lower().strip()
     if token_lower in PARTICLES:
@@ -741,7 +780,6 @@ def lemmatise_rule_based(text: str) -> str:
     return " ".join(lemmatize_token_instrumented(t)[0] for t in tokens)
 
 
-# --- MODEL 2: spaCy (en_core_web_sm) + Custom rojak_malay_lemmatizer (No Punctuation) ---
 @st.cache_resource
 def load_spacy_rojak_model():
     if not SPACY_AVAILABLE:
@@ -834,7 +872,7 @@ def predict_sentiment(text: str):
     return "Neutral", sentiment_model_name
 
 
-# --- IMAGE TEXT EXTRACTOR (EasyOCR + OpenCV returning AR Overlay Boxes) ---
+# --- IMAGE TEXT EXTRACTOR (Real Bounding Boxes via EasyOCR OR Tesseract) ---
 @st.cache_resource
 def load_easyocr_reader():
     if not EASYOCR_AVAILABLE:
@@ -853,7 +891,7 @@ def merge_into_lines(words):
     for w in words[1:]:
         cy = w["y"] + w["h"] / 2
         ref = np.median([c["y"] + c["h"] / 2 for c in current])
-        tol = 0.5 * np.median([c["h"] for c in current])
+        tol = 0.55 * np.median([c["h"] for c in current])
         if abs(cy - ref) <= tol:
             current.append(w)
         else:
@@ -877,7 +915,8 @@ def merge_into_lines(words):
 
 
 def extract_ar_boxes_from_image(img_source, model_type="spacy", min_conf=50, upscale=1.0):
-    """Returns (overlay_boxes_with_pct_coords, full_scanned_text, engine_name)."""
+    """Extracts REAL text & coordinates from the photo using EasyOCR or Tesseract image_to_data."""
+    # 1. Try EasyOCR + OpenCV (exact logic from Text Extractor.ipynb)
     reader = load_easyocr_reader()
     if reader is not None and EASYOCR_AVAILABLE:
         try:
@@ -904,32 +943,70 @@ def extract_ar_boxes_from_image(img_source, model_type="spacy", min_conf=50, ups
             lines = merge_into_lines(words)
             overlays = []
             for ln in lines:
-                overlays.append({
-                    "left": round(ln["x"] / img_w * 100, 2),
-                    "top": round(ln["y"] / img_h * 100, 2),
-                    "width": round(ln["w"] / img_w * 100, 2),
-                    "height": round(ln["h"] / img_h * 100, 2),
-                    "orig": ln["text"],
-                    "lemma": lemmatise_by_model(ln["text"], model_type),
-                })
-            full_text = " ".join(ln["text"] for ln in lines).strip()
-            return overlays, full_text, "EasyOCR + OpenCV"
+                lemma = lemmatise_by_model(ln["text"], model_type)
+                if lemma.strip():
+                    overlays.append({
+                        "left": round(ln["x"] / img_w * 100, 2),
+                        "top": round(ln["y"] / img_h * 100, 2),
+                        "width": round(ln["w"] / img_w * 100, 2),
+                        "height": round(ln["h"] / img_h * 100, 2),
+                        "orig": ln["text"],
+                        "lemma": lemma,
+                    })
+            if overlays:
+                full_text = " ".join(ln["text"] for ln in lines).strip()
+                return overlays, full_text, "EasyOCR + OpenCV", None
         except Exception:
             pass
 
+    # 2. Try Tesseract OCR with real bounding boxes (works cleanly on Streamlit Cloud with packages.txt)
     if TESSERACT_AVAILABLE:
         try:
-            img = Image.open(img_source)
-            raw_text = re.sub(r"\s+", " ", pytesseract.image_to_string(img)).strip()
-            if raw_text:
-                return [{
-                    "left": 8, "top": 42, "width": 84, "height": 16,
-                    "orig": raw_text, "lemma": lemmatise_by_model(raw_text, model_type),
-                }], raw_text, "Tesseract OCR"
-        except Exception:
-            pass
+            pil_img = Image.open(img_source).convert("RGB")
+            scale = max(upscale, 1.5)
+            w_new, h_new = int(pil_img.width * scale), int(pil_img.height * scale)
+            resized = pil_img.resize((w_new, h_new), Image.Resampling.LANCZOS)
+            gray = ImageOps.autocontrast(ImageOps.grayscale(resized))
 
-    return [], "", "OCR Unavailable"
+            data = pytesseract.image_to_data(gray, output_type=TessOutput.DICT, config="--psm 11")
+            words = []
+            for i in range(len(data["text"])):
+                txt = data["text"][i].strip()
+                try:
+                    conf_val = float(data["conf"][i])
+                except Exception:
+                    conf_val = -1.0
+                if txt and re.search(r"[a-zA-Z0-9]", txt) and conf_val >= min_conf:
+                    words.append({
+                        "text": txt,
+                        "x": int(data["left"][i]),
+                        "y": int(data["top"][i]),
+                        "w": int(data["width"][i]),
+                        "h": int(data["height"][i]),
+                        "conf": conf_val,
+                    })
+
+            lines = merge_into_lines(words)
+            overlays = []
+            for ln in lines:
+                lemma = lemmatise_by_model(ln["text"], model_type)
+                if lemma.strip():
+                    overlays.append({
+                        "left": round(ln["x"] / w_new * 100, 2),
+                        "top": round(ln["y"] / h_new * 100, 2),
+                        "width": round(ln["w"] / w_new * 100, 2),
+                        "height": round(ln["h"] / h_new * 100, 2),
+                        "orig": ln["text"],
+                        "lemma": lemma,
+                    })
+            if overlays:
+                full_text = " ".join(ln["text"] for ln in lines).strip()
+                return overlays, full_text, "Tesseract OCR", None
+            return [], "", "Tesseract OCR", "No readable text detected in this photo. Try lowering Min Confidence in ⋯ → Advanced."
+        except Exception as e:
+            return [], "", "OCR Error", f"OCR engine missing on server ({type(e).__name__}). Add `tesseract-ocr` to `packages.txt` on GitHub."
+
+    return [], "", "OCR Unavailable", "OCR library not installed. Add `pytesseract` to `requirements.txt` and `tesseract-ocr` to `packages.txt`."
 
 
 # ==============================================================================
@@ -964,18 +1041,29 @@ def render_avatar_html(avatar_path: str, fallback_initials: str, css_class: str 
     return f'<div class="{css_class}">{html.escape(fallback_initials)}</div>'
 
 
-def inject_story_avatar_css(stories):
-    """Applies real avatar photos as backgrounds on the circular Story buttons when available."""
+def inject_story_avatar_css(stories, seen_ids):
+    """Applies real avatar photos AND turns viewed Story rings grey (just like real IG!)."""
     rules = []
     for s in stories:
+        is_grey = (s["id"] == 0) or (s["id"] in seen_ids)
+        ring = (
+            "linear-gradient(#D8D8D8, #D8D8D8)"
+            if is_grey
+            else "linear-gradient(45deg, #f09433 0%, #e6683c 25%, #dc2743 50%, #cc2366 75%, #bc1888 100%)"
+        )
         valid = resolve_image_path(s.get("avatar_img", ""))
         if valid:
             uri = image_to_data_uri(valid)
-            ring = "linear-gradient(#D8D8D8, #D8D8D8)" if s["id"] == 0 else "linear-gradient(45deg, #f09433 0%, #e6683c 25%, #dc2743 50%, #cc2366 75%, #bc1888 100%)"
             rules.append(f"""
             div.st-key-story_btn_{s['id']} button[data-testid="stBaseButton-secondary"] {{
                 background: url("{uri}") center/cover no-repeat padding-box, {ring} border-box !important;
                 color: transparent !important;
+            }}
+            """)
+        elif is_grey:
+            rules.append(f"""
+            div.st-key-story_btn_{s['id']} button[data-testid="stBaseButton-secondary"] {{
+                background: linear-gradient(#F4F4F4, #F4F4F4) padding-box, {ring} border-box !important;
             }}
             """)
     if rules:
@@ -983,7 +1071,6 @@ def inject_story_avatar_css(stories):
 
 
 def render_post_media(image_paths):
-    """Renders adaptive single photo or swipeable multi-photo carousel (no cropping!)."""
     if isinstance(image_paths, str):
         image_paths = [image_paths]
 
@@ -1028,7 +1115,7 @@ def render_post_media(image_paths):
 
 
 # ==============================================================================
-# 2.6 JS INJECTORS (Right-Click Sentiment Popup + Story Press-and-Hold Pause)
+# 2.6 JS INJECTORS (Reliable Right-Click Sentiment + Story Hold-to-Pause)
 # ==============================================================================
 def inject_interactive_js():
     components.html("""
@@ -1037,14 +1124,13 @@ def inject_interactive_js():
         try {
             const doc = window.parent.document;
 
-            // 1. Right-click Sentiment Analysis Popup (Posts & Comments Modal)
             let popup = doc.getElementById("ig-sentiment-popup");
             if (!popup) {
                 popup = doc.createElement("div");
                 popup.id = "ig-sentiment-popup";
                 popup.style.cssText = `
                     position: fixed;
-                    z-index: 9999999;
+                    z-index: 99999999;
                     display: none;
                     min-width: 195px;
                     max-width: 265px;
@@ -1059,67 +1145,85 @@ def inject_interactive_js():
                 doc.body.appendChild(popup);
             }
 
-            if (!doc.__igInteractiveBound) {
-                doc.__igInteractiveBound = true;
-
-                doc.addEventListener("contextmenu", function(e) {
-                    const target = e.target.closest(".sentiment-target");
-                    if (!target) {
-                        popup.style.display = "none";
-                        return;
-                    }
-                    e.preventDefault();
-                    e.stopPropagation();
-
-                    const label = target.getAttribute("data-sentiment") || "Neutral";
-                    const emoji = target.getAttribute("data-emoji") || "😐";
-                    const bg    = target.getAttribute("data-bg") || "#F1F3F4";
-                    const color = target.getAttribute("data-color") || "#3C4043";
-                    const bdr   = target.getAttribute("data-border") || "#DADCE0";
-                    const model = target.getAttribute("data-model") || "TF-IDF + LinearSVC";
-
-                    popup.innerHTML = `
-                        <div style="font-size:10px; font-weight:700; text-transform:uppercase; letter-spacing:0.6px; color:#8E8E8E; margin-bottom:6px;">
-                            Sentiment Analysis
-                        </div>
-                        <div style="display:inline-flex; align-items:center; gap:6px; background:${bg}; color:${color}; border:1px solid ${bdr}; border-radius:20px; padding:4px 11px; font-size:13.5px; font-weight:700;">
-                            <span>${emoji}</span>
-                            <span>${label}</span>
-                        </div>
-                        <div style="font-size:10px; color:#8E8E8E; margin-top:7px; border-top:1px solid #F0F0F0; padding-top:5px;">
-                            Model: <b style="color:#555555;">${model}</b>
-                        </div>
-                    `;
-                    popup.style.display = "block";
-                    const rect = popup.getBoundingClientRect();
-                    let left = e.clientX;
-                    let top  = e.clientY;
-                    if (left + rect.width > window.parent.innerWidth - 12) left = window.parent.innerWidth - rect.width - 12;
-                    if (top + rect.height > window.parent.innerHeight - 12) top = window.parent.innerHeight - rect.height - 12;
-                    popup.style.left = Math.max(8, left) + "px";
-                    popup.style.top  = Math.max(8, top) + "px";
-                }, true);
-
-                doc.addEventListener("click", () => { popup.style.display = "none"; });
-                doc.addEventListener("keydown", (e) => { if (e.key === "Escape") popup.style.display = "none"; });
-                doc.addEventListener("scroll", () => { popup.style.display = "none"; }, true);
-
-                // 2. Story Press-and-Hold Pause for 10s Progress Bar
-                const pauseStory = (e) => {
-                    if (e.target.closest(".story-tall-frame")) {
-                        const bar = doc.querySelector(".story-progress-fill");
-                        if (bar) bar.style.animationPlayState = "paused";
-                    }
-                };
-                const resumeStory = () => {
-                    const bar = doc.querySelector(".story-progress-fill");
-                    if (bar) bar.style.animationPlayState = "running";
-                };
-                doc.addEventListener("mousedown", pauseStory, true);
-                doc.addEventListener("mouseup", resumeStory, true);
-                doc.addEventListener("touchstart", pauseStory, true);
-                doc.addEventListener("touchend", resumeStory, true);
+            // Always remove stale listeners and re-bind cleanly (fixes intermittent right-click & pause!)
+            if (doc.__igCleanup) {
+                doc.__igCleanup();
             }
+
+            const onContextMenu = function(e) {
+                const target = e.target.closest(".sentiment-target");
+                if (!target) {
+                    popup.style.display = "none";
+                    return;
+                }
+                e.preventDefault();
+                e.stopPropagation();
+
+                const label = target.getAttribute("data-sentiment") || "Neutral";
+                const emoji = target.getAttribute("data-emoji") || "😐";
+                const bg    = target.getAttribute("data-bg") || "#F1F3F4";
+                const color = target.getAttribute("data-color") || "#3C4043";
+                const bdr   = target.getAttribute("data-border") || "#DADCE0";
+                const model = target.getAttribute("data-model") || "TF-IDF + LinearSVC";
+
+                popup.innerHTML = `
+                    <div style="font-size:10px; font-weight:700; text-transform:uppercase; letter-spacing:0.6px; color:#8E8E8E; margin-bottom:6px;">
+                        Sentiment Analysis
+                    </div>
+                    <div style="display:inline-flex; align-items:center; gap:6px; background:${bg}; color:${color}; border:1px solid ${bdr}; border-radius:20px; padding:4px 11px; font-size:13.5px; font-weight:700;">
+                        <span>${emoji}</span>
+                        <span>${label}</span>
+                    </div>
+                    <div style="font-size:10px; color:#8E8E8E; margin-top:7px; border-top:1px solid #F0F0F0; padding-top:5px;">
+                        Model: <b style="color:#555555;">${model}</b>
+                    </div>
+                `;
+                popup.style.display = "block";
+                const rect = popup.getBoundingClientRect();
+                let left = e.clientX;
+                let top  = e.clientY;
+                if (left + rect.width > window.parent.innerWidth - 12) left = window.parent.innerWidth - rect.width - 12;
+                if (top + rect.height > window.parent.innerHeight - 12) top = window.parent.innerHeight - rect.height - 12;
+                popup.style.left = Math.max(8, left) + "px";
+                popup.style.top  = Math.max(8, top) + "px";
+            };
+
+            const hidePopup = () => { popup.style.display = "none"; };
+            const onKeyDown = (e) => { if (e.key === "Escape") popup.style.display = "none"; };
+
+            // Story Press-and-Hold Pause (mouse or touch anywhere on .story-tall-frame)
+            const pauseStory = (e) => {
+                if (e.target.closest(".story-tall-frame")) {
+                    const bar = doc.querySelector(".story-progress-fill");
+                    const pill = doc.querySelector(".story-pause-pill");
+                    if (bar) bar.style.animationPlayState = "paused";
+                    if (pill) pill.style.display = "block";
+                }
+            };
+            const resumeStory = () => {
+                const bar = doc.querySelector(".story-progress-fill");
+                const pill = doc.querySelector(".story-pause-pill");
+                if (bar) bar.style.animationPlayState = "running";
+                if (pill) pill.style.display = "none";
+            };
+
+            doc.addEventListener("contextmenu", onContextMenu, true);
+            doc.addEventListener("click", hidePopup, true);
+            doc.addEventListener("keydown", onKeyDown, true);
+            doc.addEventListener("scroll", hidePopup, true);
+            doc.addEventListener("pointerdown", pauseStory, true);
+            doc.addEventListener("pointerup", resumeStory, true);
+            doc.addEventListener("pointercancel", resumeStory, true);
+
+            doc.__igCleanup = () => {
+                doc.removeEventListener("contextmenu", onContextMenu, true);
+                doc.removeEventListener("click", hidePopup, true);
+                doc.removeEventListener("keydown", onKeyDown, true);
+                doc.removeEventListener("scroll", hidePopup, true);
+                doc.removeEventListener("pointerdown", pauseStory, true);
+                doc.removeEventListener("pointerup", resumeStory, true);
+                doc.removeEventListener("pointercancel", resumeStory, true);
+            };
         } catch (err) {}
     })();
     </script>
@@ -1140,7 +1244,7 @@ def sentiment_attrs(text: str) -> str:
 
 
 # ==============================================================================
-# 3. SESSION STATE (Stories & Posts with Avatar Photos + Diverse Sentiments)
+# 3. SESSION STATE (Stories, Seen Status & Posts)
 # ==============================================================================
 if "active_tab" not in st.session_state:
     st.session_state.active_tab = "home"
@@ -1148,17 +1252,19 @@ if "active_story_id" not in st.session_state:
     st.session_state.active_story_id = None
 if "story_scan_result" not in st.session_state:
     st.session_state.story_scan_result = None
+if "seen_stories" not in st.session_state:
+    st.session_state.seen_stories = set()
 
 if "stories" not in st.session_state or "avatar_img" not in st.session_state.stories[0]:
     st.session_state.stories = [
-        {"id": 0, "name": "Your story", "initials": "JM", "avatar_img": "images/head1.jpeg", "is_you": True, "time": "Upload", "image": None, "fallback_text": ""},
-        {"id": 1, "name": "britnchan", "initials": "BC", "avatar_img": "images/head2.jpeg", "is_you": False, "time": "2h", "image": "images/story1.jpeg",
+        {"id": 0, "name": "Your story", "initials": "JM", "avatar_img": "images/avatar_jiemin.jpg", "is_you": True, "time": "Upload", "image": None, "fallback_text": ""},
+        {"id": 1, "name": "britnchan", "initials": "BC", "avatar_img": "images/avatar_britnchan.jpg", "is_you": False, "time": "2h", "image": "images/story1.jpg",
          "fallback_text": "Promo arini je! Beli 2 kopi dapat free cake, mmg berbaloi gila!"},
-        {"id": 2, "name": "bell_lh", "initials": "BL", "avatar_img": "images/head3.jpeg", "is_you": False, "time": "4h", "image": "images/story2.jpeg",
-         "fallback_text": "Saye xleh fokus studying sbb laparrrr nak makan kat mamak."},
-        {"id": 3, "name": "jxx__09", "initials": "KF", "avatar_img": "images/head4.jpeg", "is_you": False, "time": "6h", "image": "images/story3.jpg",
+        {"id": 2, "name": "bell_lh", "initials": "BL", "avatar_img": "images/avatar_bell.jpg", "is_you": False, "time": "4h", "image": "images/story2.jpg",
+         "fallback_text": "Malam ini walking bawah Supertree, the lights memang cantik gilaaa!"},
+        {"id": 3, "name": "kl_food", "initials": "KF", "avatar_img": "images/avatar_klfood.jpg", "is_you": False, "time": "6h", "image": "images/story3.jpg",
          "fallback_text": "New cafe opening tmr! Coffee sedap dgn vibes mmg nice."},
-        {"id": 4, "name": "tarumt", "initials": "TR", "avatar_img": "images/head5.jpeg", "is_you": False, "time": "9h", "image": "images/story4.jpg",
+        {"id": 4, "name": "tarumt", "initials": "TR", "avatar_img": "images/avatar_tarumt.jpg", "is_you": False, "time": "9h", "image": "images/story4.jpg",
          "fallback_text": "Pls submit assignment before 5pm arini, jgn lupa check format!"},
     ]
 
@@ -1168,7 +1274,7 @@ if "posts" not in st.session_state or "avatar_img" not in st.session_state.posts
             "id": 1,
             "username": "jiemin_10",
             "avatar": "JM",
-            "avatar_img": "images/head1.jpeg",
+            "avatar_img": "images/avatar_jiemin.jpg",
             "location": "The Exchange 106, TRX",
             "images": ["post1.jpeg", "images/post1_2.jpeg"],
             "model_type": "rule_dict",
@@ -1193,7 +1299,7 @@ if "posts" not in st.session_state or "avatar_img" not in st.session_state.posts
             "username": "jiemin_10",
             "avatar": "JM",
             "avatar_img": "images/avatar_jiemin.jpg",
-            "location": "Chasing Sunset Cafe, Malacca",
+            "location": "Chasing Sunset Cafe, KL",
             "images": ["images/post2.jpg", "images/post2_2.jpg"],
             "model_type": "spacy",
             "model_label": "spaCy + Rojak Rules",
@@ -1216,7 +1322,7 @@ if "posts" not in st.session_state or "avatar_img" not in st.session_state.posts
 
 
 # ==============================================================================
-# 3.5 INSTAGRAM BOTTOM-SHEET COMMENTS DIALOG (Right-click any comment!)
+# 3.5 INSTAGRAM BOTTOM-SHEET COMMENTS DIALOG
 # ==============================================================================
 @st.dialog(" ", width="small")
 def open_comments_sheet(post_id: int):
@@ -1247,7 +1353,7 @@ def open_comments_sheet(post_id: int):
         if cm["show_lemma"]:
             cm_lemma = lemmatise_by_model(cm["text"], post["model_type"])
             st.markdown(
-                f'<div class="lemma-output" style="margin-left:42px;">'
+                f'<div class="lemma-output sentiment-target" {attrs} style="margin-left:42px;">'
                 f'{html.escape(cm_lemma)}'
                 f'<div class="lemma-model-hint">Model: {post["model_label"]}</div>'
                 f'</div>',
@@ -1269,15 +1375,17 @@ def open_comments_sheet(post_id: int):
 
 
 # ==============================================================================
-# 4. STORY VIEWER MODE (10s Bar + Google Lens AR Overlay + ⋯ Menu)
+# 4. STORY VIEWER MODE (10s Bar + Hold-to-Pause + Real OCR AR Overlay + Sleek ⋯)
 # ==============================================================================
 if st.session_state.active_tab == "story":
     story = next(
         (s for s in st.session_state.stories if s["id"] == st.session_state.active_story_id),
         st.session_state.stories[0],
     )
+    # Mark this Story as seen so its ring turns grey on the Home Feed!
+    if story["id"] != 0:
+        st.session_state.seen_stories.add(story["id"])
 
-    # 10-Second Animated Progress Bar (Press & hold on Story to pause!)
     st.markdown('<div class="story-progress-bg"><div class="story-progress-fill"></div></div>', unsafe_allow_html=True)
 
     sh1, sh_more, sh_close = st.columns([4.2, 0.9, 0.8])
@@ -1298,46 +1406,59 @@ if st.session_state.active_tab == "story":
 
     valid_story_img = None if story["is_you"] else resolve_image_path(story["image"])
 
+    # Sleek, minimalist ⋯ Popover Menu
     with sh_more:
         with st.popover("⋯", use_container_width=True):
-            st.markdown('<div style="font-size:12px; font-weight:700; margin-bottom:6px;">AR Lens Scanner</div>', unsafe_allow_html=True)
-            story_model = st.radio(
-                "Lemmatiser",
+            st.markdown('<div style="font-size:13px; font-weight:700; color:#111; margin-bottom:6px;">✨ Story Lens</div>', unsafe_allow_html=True)
+            story_model = st.selectbox(
+                "Model",
                 options=["spacy", "rule_dict"],
                 format_func=lambda x: "spaCy + Rojak" if x == "spacy" else "Dict + Rule (NLTK)",
+                label_visibility="collapsed",
             )
-            min_conf = st.slider("Min Confidence (%)", 0, 100, 50, 5)
-            upscale = st.slider("Upscale", 1.0, 3.0, 1.0, 0.5)
+            with st.expander("Advanced", expanded=False):
+                min_conf = st.slider("Min Confidence (%)", 0, 100, 40, 5)
+                upscale = st.slider("Upscale", 1.0, 3.0, 1.5, 0.5)
+
             if st.button("Scan & Lemmatise", key=f"pop_scan_{story['id']}", use_container_width=True):
                 source = uploaded_story_file if story["is_you"] else valid_story_img
-                overlays, full_text, engine = ([], "", "Demo Preview")
                 if source is not None:
-                    overlays, full_text, engine = extract_ar_boxes_from_image(
+                    overlays, full_text, engine, err_msg = extract_ar_boxes_from_image(
                         source, model_type=story_model, min_conf=min_conf, upscale=upscale
                     )
-                if not overlays and not story["is_you"]:
+                    if overlays:
+                        s_label, _ = predict_sentiment(full_text)
+                        st.session_state.story_scan_result = {
+                            "story_id": story["id"],
+                            "overlays": overlays,
+                            "engine": engine,
+                            "model_label": "spaCy + Rojak" if story_model == "spacy" else "Dict + Rule (NLTK)",
+                            "sentiment": s_label,
+                        }
+                    else:
+                        st.session_state.story_scan_result = {
+                            "story_id": story["id"],
+                            "error": err_msg or "No readable text detected.",
+                        }
+                elif not story["is_you"] and story["fallback_text"]:
                     full_text = story["fallback_text"]
-                    overlays = [{
-                        "left": 8, "top": 40, "width": 84, "height": 20,
-                        "orig": full_text, "lemma": lemmatise_by_model(full_text, story_model),
-                    }]
-                    engine = "Demo Preview"
-
-                if overlays:
                     s_label, _ = predict_sentiment(full_text)
                     st.session_state.story_scan_result = {
                         "story_id": story["id"],
-                        "overlays": overlays,
-                        "engine": engine,
+                        "overlays": [{
+                            "left": 8, "top": 40, "width": 84, "height": 18,
+                            "orig": full_text, "lemma": lemmatise_by_model(full_text, story_model),
+                        }],
+                        "engine": "Demo Text",
                         "model_label": "spaCy + Rojak" if story_model == "spacy" else "Dict + Rule (NLTK)",
                         "sentiment": s_label,
                     }
                 else:
-                    st.session_state.story_scan_result = {"story_id": story["id"], "error": "No readable text detected."}
+                    st.session_state.story_scan_result = {"story_id": story["id"], "error": "Please upload a photo first."}
                 st.rerun()
 
             if st.session_state.story_scan_result and st.session_state.story_scan_result.get("story_id") == story["id"]:
-                if st.button("Reset to Original", key=f"pop_reset_{story['id']}", use_container_width=True):
+                if st.button("Reset Original", key=f"pop_reset_{story['id']}", use_container_width=True):
                     st.session_state.story_scan_result = None
                     st.rerun()
 
@@ -1348,7 +1469,7 @@ if st.session_state.active_tab == "story":
             st.session_state.story_scan_result = None
             st.rerun()
 
-    # Build Google Lens AR Overlay HTML directly on top of the Story image
+    # Build Google Lens AR Overlay directly on top of the Story image
     res = st.session_state.story_scan_result
     has_ar = bool(res and res.get("story_id") == story["id"] and res.get("overlays"))
 
@@ -1360,7 +1481,7 @@ if st.session_state.active_tab == "story":
         for ov in res["overlays"]:
             ar_pills_html += (
                 f'<div class="ar-lemma-pill" '
-                f'style="left:{ov["left"]}%; top:{ov["top"]}%; width:{max(ov["width"], 18)}%; min-height:{max(ov["height"], 5)}%;">'
+                f'style="left:{ov["left"]}%; top:{ov["top"]}%; width:{max(ov["width"], 16)}%; min-height:{max(ov["height"], 4.5)}%;">'
                 f'{html.escape(ov["lemma"])}</div>'
             )
         s_meta = SENTIMENT_META.get(res["sentiment"], SENTIMENT_META["Neutral"])
@@ -1370,12 +1491,14 @@ if st.session_state.active_tab == "story":
             f'</div>'
         )
 
+    pause_pill_html = '<div class="story-pause-pill">⏸ Paused</div>'
+
     if story["is_you"] and uploaded_story_file is not None:
         b64 = base64.b64encode(uploaded_story_file.getvalue()).decode("utf-8")
         st.markdown(
             f'<div class="story-tall-frame">'
-            f'{scan_beam_html}'
-            f'<div class="story-media-wrap"><img src="data:image/jpeg;base64,{b64}" alt="story"/>{ar_pills_html}</div>'
+            f'{pause_pill_html}{scan_beam_html}'
+            f'<div class="story-media-wrap"><img src="data:image/jpeg;base64,{b64}" draggable="false" alt="story"/>{ar_pills_html}</div>'
             f'{ar_badge_html}'
             f'</div>',
             unsafe_allow_html=True,
@@ -1384,8 +1507,8 @@ if st.session_state.active_tab == "story":
         uri = image_to_data_uri(valid_story_img)
         st.markdown(
             f'<div class="story-tall-frame">'
-            f'{scan_beam_html}'
-            f'<div class="story-media-wrap"><img src="{uri}" alt="story"/>{ar_pills_html}</div>'
+            f'{pause_pill_html}{scan_beam_html}'
+            f'<div class="story-media-wrap"><img src="{uri}" draggable="false" alt="story"/>{ar_pills_html}</div>'
             f'{ar_badge_html}'
             f'</div>',
             unsafe_allow_html=True,
@@ -1395,11 +1518,11 @@ if st.session_state.active_tab == "story":
         quote_style = 'style="background:rgba(18,18,22,0.88); border-color:#4DA3FF;"' if has_ar else ""
         hint_html = (
             f'<div style="font-size:11px; color:#AAAAAA;">Put photo at <code>{story["image"]}</code> · Tap <b>⋯</b> to scan</div>'
-            if story["image"] else '<div style="font-size:11px; color:#AAAAAA;">EasyOCR + OpenCV AR Scanner</div>'
+            if story["image"] else '<div style="font-size:11px; color:#AAAAAA;">AR Story Scanner</div>'
         )
         st.markdown(
             f'<div class="story-tall-frame">'
-            f'{scan_beam_html}'
+            f'{pause_pill_html}{scan_beam_html}'
             f'<div class="story-placeholder-inner">'
             f'<div class="story-quote-card" {quote_style}>"{html.escape(display_text)}"</div>'
             f'{hint_html}</div>'
@@ -1434,7 +1557,7 @@ else:
 
     # --- TAB 1: HOME FEED ---
     if st.session_state.active_tab == "home":
-        inject_story_avatar_css(st.session_state.stories)
+        inject_story_avatar_css(st.session_state.stories, st.session_state.seen_stories)
 
         s_cols = st.columns(5, gap="small")
         for idx, s in enumerate(st.session_state.stories):
@@ -1464,7 +1587,7 @@ else:
 
             render_post_media(post["images"])
 
-            # Action Bar (Filled Red Heart ❤️ when Liked!)
+            # Action Bar (Filled Red Heart ❤️ when Liked)
             a1, a2, a3, a4, spacer, a5 = st.columns([0.95, 0.72, 0.72, 0.85, 2.0, 0.45], gap="small")
             with a1:
                 if post["liked"]:
@@ -1508,7 +1631,7 @@ else:
             if post["show_lemma"]:
                 lemma_res = lemmatise_by_model(post["caption"], post["model_type"])
                 st.markdown(
-                    f'<div class="lemma-output">'
+                    f'<div class="lemma-output sentiment-target" {cap_attrs}>'
                     f'{html.escape(lemma_res)}'
                     f'<div class="lemma-model-hint">Model: {post["model_label"]}</div>'
                     f'</div>',
