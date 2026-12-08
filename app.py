@@ -329,23 +329,88 @@ div[data-testid="stFileUploaderDropzone"] button {
 }
 
 /* IG Story Bottom Interaction Bar (Add comment pill + Like + Comment + Share) */
+/* 1. 彻底隐藏 "Press Enter to apply" */
+div[data-testid="InputInstructions"] {
+    display: none !important;
+}
+
+/* 2. Story 底部栏全部严格 40px 居中对齐 */
 div[class*="st-key-story_bar_in_"] div[data-baseweb="input"] {
     border-radius: 22px !important;
     border: 1.5px solid #D8D8D8 !important;
     background-color: #FFFFFF !important;
+    height: 40px !important;
     padding-left: 6px !important;
 }
 div[class*="st-key-story_bar_in_"] input {
     font-size: 13px !important;
-    padding: 7px 10px !important;
+    padding: 0 10px !important;
+    height: 38px !important;
     color: #111111 !important;
 }
+div[class*="st-key-story_liked_"] button,
+div[class*="st-key-story_unliked_"] button,
+div[class*="st-key-story_cm_open_"] button {
+    height: 40px !important;
+    display: flex !important;
+    align-items: center !important;
+    justify-content: center !important;
+    padding: 0 !important;
+}
 .story-share-icon {
+    height: 40px;
     display: flex;
     align-items: center;
     justify-content: center;
-    padding-top: 2px;
+    margin: 0 !important;
+    padding: 0 !important;
     opacity: 0.85;
+}
+
+
+div[class*="st-key-liked_"] button,
+div[class*="st-key-unliked_"] button {
+    height: 30px !important;
+    display: inline-flex !important;
+    align-items: center !important;
+}
+div[class*="st-key-liked_"] button::before,
+div[class*="st-key-story_liked_"] button::before {
+    content: "";
+    display: inline-block;
+    width: 22px;
+    height: 22px;
+    flex-shrink: 0;
+    background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='%23FF3040'%3E%3Cpath d='M12 21.35l-1.45-1.32C5.4 15.36 2 12.28 2 8.5 2 5.42 4.42 3 7.5 3c1.74 0 3.41.81 4.5 2.09C13.09 3.81 14.76 3 16.5 3 19.58 3 22 5.42 22 8.5c0 3.78-3.4 6.86-8.55 11.54L12 21.35z'/%3E%3C/svg%3E") center/contain no-repeat;
+}
+
+.ig-media-wrap {
+    position: relative;
+    user-select: none;
+    -webkit-user-select: none;
+}
+@keyframes igHeartPop {
+    0%   { opacity: 0; transform: translate(-50%, -50%) scale(0.2); }
+    22%  { opacity: 0.96; transform: translate(-50%, -50%) scale(1.18); }
+    42%  { opacity: 0.96; transform: translate(-50%, -50%) scale(0.95); }
+    70%  { opacity: 0.96; transform: translate(-50%, -50%) scale(1.0); }
+    100% { opacity: 0; transform: translate(-50%, -50%) scale(1.25); }
+}
+.dbltap-heart {
+    position: absolute;
+    top: 50%;
+    left: 50%;
+    width: 88px;
+    height: 88px;
+    transform: translate(-50%, -50%) scale(0);
+    opacity: 0;
+    pointer-events: none;
+    z-index: 25;
+    filter: drop-shadow(0 6px 18px rgba(0, 0, 0, 0.35));
+    background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='%23FFFFFF'%3E%3Cpath d='M12 21.35l-1.45-1.32C5.4 15.36 2 12.28 2 8.5 2 5.42 4.42 3 7.5 3c1.74 0 3.41.81 4.5 2.09C13.09 3.81 14.76 3 16.5 3 19.58 3 22 5.42 22 8.5c0 3.78-3.4 6.86-8.55 11.54L12 21.35z'/%3E%3C/svg%3E") center/contain no-repeat;
+}
+.dbltap-heart.pop {
+    animation: igHeartPop 0.78s ease-out forwards;
 }
 
 /* Google Lens Style AR Overlay Pill Directly Covering Original Pill */
@@ -1225,7 +1290,7 @@ def inject_story_avatar_css(stories, seen_ids):
         st.markdown(f"<style>{''.join(rules)}</style>", unsafe_allow_html=True)
 
 
-def render_post_media(image_paths):
+def render_post_media(image_paths, pid=None):
     if isinstance(image_paths, str):
         image_paths = [image_paths]
 
@@ -1243,10 +1308,13 @@ def render_post_media(image_paths):
         )
         return
 
+    heart_html = '<div class="dbltap-heart"></div>'
     if len(valid_paths) == 1:
         uri = image_to_data_uri(valid_paths[0])
         st.markdown(
-            f'<div class="ig-slide" style="margin-bottom:6px;"><img src="{uri}" alt="post"/></div>',
+            f'<div class="ig-media-wrap" data-pid="{pid}">'
+            f'<div class="ig-slide" style="margin-bottom:6px;"><img src="{uri}" alt="post"/></div>'
+            f'{heart_html}</div>',
             unsafe_allow_html=True,
         )
         return
@@ -1263,11 +1331,12 @@ def render_post_media(image_paths):
         )
     dots_html = "".join(f'<span class="ig-dot {"active" if i == 0 else ""}"></span>' for i in range(total))
     st.markdown(
+        f'<div class="ig-media-wrap" data-pid="{pid}">'
         f'<div class="ig-carousel">{"".join(slides_html)}</div>'
+        f'{heart_html}</div>'
         f'<div class="ig-dots">{dots_html}</div>',
         unsafe_allow_html=True,
     )
-
 
 # ==============================================================================
 # 2.6 JS INJECTORS (Right-Click Sentiment + Story Hold-to-Pause + Swipe/Auto-Next)
@@ -1396,6 +1465,25 @@ def inject_interactive_js():
                 }
             };
 
+            // Double-click Post photo -> Pop heart animation + Like (won't unlike if already liked!)
+            const onDblClick = (e) => {
+                const wrap = e.target.closest(".ig-media-wrap");
+                if (!wrap) return;
+                const heart = wrap.querySelector(".dbltap-heart");
+                if (heart) {
+                    heart.classList.remove("pop");
+                    void heart.offsetWidth;
+                    heart.classList.add("pop");
+                }
+                const pid = wrap.getAttribute("data-pid");
+                if (pid) {
+                    const unlikedBtn = doc.querySelector(`.st-key-unliked_${pid} button`);
+                    if (unlikedBtn) {
+                        setTimeout(() => unlikedBtn.click(), 420);
+                    }
+                }
+            };
+
             doc.addEventListener("contextmenu", onContextMenu, true);
             doc.addEventListener("click", hidePopup, true);
             doc.addEventListener("keydown", onKeyDown, true);
@@ -1404,6 +1492,7 @@ def inject_interactive_js():
             doc.addEventListener("pointerup", resumeStory, true);
             doc.addEventListener("pointercancel", resumeStory, true);
             doc.addEventListener("animationend", onAnimEnd, true);
+            doc.addEventListener("dblclick", onDblClick, true);
 
             doc.__igCleanup = () => {
                 doc.removeEventListener("contextmenu", onContextMenu, true);
@@ -1414,6 +1503,7 @@ def inject_interactive_js():
                 doc.removeEventListener("pointerup", resumeStory, true);
                 doc.removeEventListener("pointercancel", resumeStory, true);
                 doc.removeEventListener("animationend", onAnimEnd, true);
+                doc.removeEventListener("dblclick", onDblClick, true);
             };
         } catch (err) {}
     })();
@@ -1904,7 +1994,7 @@ if st.session_state.active_tab == "story":
         )
     with sb_like:
         if story["liked"]:
-            if st.button("❤️", key=f"story_liked_{story['id']}", use_container_width=True):
+            if st.button("", key=f"story_liked_{story['id']}", use_container_width=True):
                 story["liked"] = False
                 st.rerun()
         else:
@@ -1978,13 +2068,13 @@ else:
             )
             st.markdown(header_html, unsafe_allow_html=True)
 
-            render_post_media(post["images"])
+            render_post_media(post["images"], pid)
 
             # Action Bar (Filled Red Heart ❤️ when Liked)
             a1, a2, a3, a4, spacer, a5 = st.columns([0.95, 0.72, 0.72, 0.85, 2.0, 0.45], gap="small")
             with a1:
                 if post["liked"]:
-                    if st.button(f"❤️ {post['likes']}", key=f"liked_{pid}"):
+                    if st.button(f"{post['likes']}", key=f"liked_{pid}"):
                         post["liked"] = False
                         post["likes"] -= 1
                         st.rerun()
