@@ -1,6 +1,8 @@
 import os
 import re
 import html
+import base64
+import mimetypes
 import numpy as np
 import pandas as pd
 import nltk
@@ -157,19 +159,109 @@ div.st-key-story_btn_0 button::after {
     margin: 8px 0 10px 0;
 }
 
-/* Story Viewer Top Progress Bar */
+/* Authentic Tall 9:16 Story Viewer */
 .story-progress-bg {
     width: 100%;
-    height: 3px;
-    background-color: #E0E0E0;
+    height: 2.5px;
+    background-color: rgba(0, 0, 0, 0.14);
     border-radius: 2px;
-    margin: 4px 0 10px 0;
+    margin: 2px 0 8px 0;
     overflow: hidden;
 }
 .story-progress-fill {
     width: 65%;
     height: 100%;
     background-color: #262626;
+}
+.story-tall-frame {
+    width: 100%;
+    height: 540px;
+    background: linear-gradient(160deg, #1A1A1D 0%, #2C2C34 100%);
+    border-radius: 18px;
+    overflow: hidden;
+    position: relative;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    margin: 4px 0 10px 0;
+}
+.story-tall-frame img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    display: block;
+}
+.story-placeholder-inner {
+    padding: 28px 22px;
+    text-align: center;
+    color: #EAEAEA;
+}
+.story-quote-card {
+    background: rgba(255, 255, 255, 0.12);
+    backdrop-filter: blur(8px);
+    border: 1px solid rgba(255, 255, 255, 0.18);
+    border-radius: 14px;
+    padding: 18px 16px;
+    font-size: 16px;
+    font-weight: 600;
+    line-height: 1.5;
+    color: #FFFFFF;
+    margin-bottom: 14px;
+}
+
+/* Swipeable Multi-Photo IG Carousel */
+.ig-carousel {
+    display: flex;
+    overflow-x: auto;
+    scroll-snap-type: x mandatory;
+    -webkit-overflow-scrolling: touch;
+    scrollbar-width: none;
+    border-radius: 4px;
+    margin-bottom: 6px;
+}
+.ig-carousel::-webkit-scrollbar {
+    display: none;
+}
+.ig-slide {
+    flex: 0 0 100%;
+    width: 100%;
+    scroll-snap-align: start;
+    position: relative;
+    background-color: #FAFAFA;
+}
+.ig-slide img {
+    width: 100%;
+    height: 410px;
+    object-fit: cover;
+    display: block;
+    border-radius: 4px;
+}
+.ig-slide-badge {
+    position: absolute;
+    top: 10px;
+    right: 10px;
+    background: rgba(18, 18, 18, 0.72);
+    color: #FFFFFF;
+    font-size: 11px;
+    font-weight: 600;
+    padding: 3px 9px;
+    border-radius: 12px;
+    letter-spacing: 0.3px;
+}
+.ig-dots {
+    display: flex;
+    justify-content: center;
+    gap: 5px;
+    margin: 2px 0 4px 0;
+}
+.ig-dot {
+    width: 5.5px;
+    height: 5.5px;
+    border-radius: 50%;
+    background-color: #D0D0D0;
+}
+.ig-dot.active {
+    background-color: #0095F6;
 }
 
 /* Post Header */
@@ -215,7 +307,7 @@ div.st-key-story_btn_0 button::after {
 /* Missing Photo Placeholder */
 .img-placeholder {
     width: 100%;
-    height: 300px;
+    height: 360px;
     background-color: #F7F7F7;
     border: 1.5px dashed #CCCCCC;
     border-radius: 6px;
@@ -238,10 +330,6 @@ div.st-key-story_btn_0 button::after {
     margin: 2px 0 2px 0;
     cursor: context-menu;
     border-radius: 4px;
-    transition: background-color 0.15s ease;
-}
-.post-caption:hover, .cm-hover-target:hover {
-    background-color: #FAFAFA;
 }
 .lemma-output {
     background-color: transparent;
@@ -270,9 +358,10 @@ div.st-key-story_btn_0 button::after {
     margin: 8px 0 12px 0;
 }
 
-/* Force ALL Streamlit buttons to be borderless & transparent */
+/* Force ALL Streamlit buttons & popovers to be borderless & transparent */
 div.stButton > button,
-button[data-testid="stBaseButton-secondary"] {
+button[data-testid="stBaseButton-secondary"],
+div[data-testid="stPopover"] > button {
     background-color: transparent !important;
     border: none !important;
     box-shadow: none !important;
@@ -288,24 +377,25 @@ button[data-testid="stBaseButton-secondary"] {
 div.stButton > button:hover,
 button[data-testid="stBaseButton-secondary"]:hover,
 div.stButton > button:focus,
-button[data-testid="stBaseButton-secondary"]:focus {
+button[data-testid="stBaseButton-secondary"]:focus,
+div[data-testid="stPopover"] > button:hover {
     background-color: transparent !important;
     border: none !important;
     box-shadow: none !important;
     color: #737373 !important;
 }
 
-/* Pill CTA button specifically for Story Scan & Lemmatise */
-div[class*="st-key-scan_story_"] button {
+/* Primary Scan button inside the ⋯ popover */
+div[class*="st-key-pop_scan_"] button {
     background-color: #000000 !important;
     color: #FFFFFF !important;
-    border-radius: 20px !important;
-    padding: 8px 16px !important;
+    border-radius: 10px !important;
+    padding: 7px 12px !important;
     font-size: 13px !important;
     font-weight: 600 !important;
-    margin-top: 8px !important;
+    width: 100% !important;
 }
-div[class*="st-key-scan_story_"] button:hover {
+div[class*="st-key-pop_scan_"] button:hover {
     background-color: #333333 !important;
     color: #FFFFFF !important;
 }
@@ -413,12 +503,6 @@ div[data-testid="stDialog"] div[role="dialog"] {
     align-items: center;
     justify-content: center;
 }
-.right-click-tip {
-    font-size: 10.5px;
-    color: #8E8E8E;
-    text-align: center;
-    margin: -4px 0 8px 0;
-}
 </style>
 """, unsafe_allow_html=True)
 
@@ -430,7 +514,7 @@ PARTICLES = {"lah", "la", "meh", "lor", "hor", "weh", "kan"}
 
 
 def clean_text(text: str) -> str:
-    """Exact clean_text() from LUXURO ipynb."""
+    """Exact clean_text() from LUXURO ipynb (strips punctuation & normalizes spaces)."""
     if not isinstance(text, str):
         return ""
     text = text.lower()
@@ -460,7 +544,6 @@ def load_nlp_resources():
             df_roj["lemma"].astype(str).str.lower().str.strip()
         ))
 
-    # High-frequency base words & shortforms (from ipynb)
     rojak_map.update({
         "aku": "aku", "pun": "pun", "la": "lah", "macam": "macam",
         "orang": "orang", "kat": "dekat", "kau": "kau", "masa": "masa",
@@ -543,7 +626,7 @@ def stem_malay_word(word: str, dictionary: dict = None) -> str:
     return word
 
 
-# --- MODEL 1: Dictionary + Rule-Based + NLTK (from ipynb) ---
+# --- MODEL 1: Dictionary + Rule-Based + NLTK (No Punctuation, exact ipynb logic) ---
 def lemmatize_token_instrumented(token: str):
     token_lower = token.lower().strip()
 
@@ -572,18 +655,13 @@ def lemmatize_token_instrumented(token: str):
 
 
 def lemmatise_rule_based(text: str) -> str:
-    tokens = re.findall(r"[a-zA-Z0-9]+|[^\w\s]", text)
-    lemmas = []
-    for t in tokens:
-        if re.match(r"^[a-zA-Z0-9]+$", t):
-            res, _stage = lemmatize_token_instrumented(t)
-            lemmas.append(res)
-        else:
-            lemmas.append(t)
-    return re.sub(r"\s+([.,!?;:])", r"\1", " ".join(lemmas))
+    """Matches ipynb: clean_text() removes punctuation, then lemmatises each token."""
+    tokens = clean_text(text).split()
+    lemmas = [lemmatize_token_instrumented(t)[0] for t in tokens]
+    return " ".join(lemmas)
 
 
-# --- MODEL 2: spaCy (en_core_web_sm) + Custom rojak_malay_lemmatizer (from ipynb) ---
+# --- MODEL 2: spaCy (en_core_web_sm) + Custom rojak_malay_lemmatizer (No Punctuation) ---
 @st.cache_resource
 def load_spacy_rojak_model():
     if not SPACY_AVAILABLE:
@@ -621,11 +699,12 @@ spacy_rojak_nlp = load_spacy_rojak_model()
 
 
 def lemmatise_spacy(text: str) -> str:
+    """Matches ipynb: drops punctuation tokens (not token.is_punct)."""
     if spacy_rojak_nlp is None:
         return lemmatise_rule_based(text)
     doc = spacy_rojak_nlp(str(text))
-    lemmas = [token.lemma_ for token in doc if not token.is_space]
-    return re.sub(r"\s+([.,!?;:])", r"\1", " ".join(lemmas))
+    lemmas = [token.lemma_ for token in doc if not token.is_punct and not token.is_space]
+    return " ".join(lemmas)
 
 
 def lemmatise_by_model(text: str, model_type: str = "rule_dict") -> str:
@@ -637,7 +716,6 @@ def lemmatise_by_model(text: str, model_type: str = "rule_dict") -> str:
 # --- SENTIMENT ANALYSIS MODEL (TF-IDF + LinearSVC from ipynb) ---
 @st.cache_resource
 def load_sentiment_model():
-    """Trains exact TF-IDF + LinearSVC pipeline from ipynb on combined_sentiment_dataset.csv."""
     if os.path.exists("combined_sentiment_dataset.csv"):
         df_sent = pd.read_csv("combined_sentiment_dataset.csv")
         text_col = "cleaned_text" if "cleaned_text" in df_sent.columns else "raw_text"
@@ -669,9 +747,8 @@ def predict_sentiment(text: str):
         label = str(sentiment_model.predict([cleaned])[0])
         return label, sentiment_model_name
 
-    # Lightweight fallback only if combined_sentiment_dataset.csv is missing
-    pos_words = {"nice", "fun", "enjoy", "enjoyed", "best", "sedap", "happy", "love", "healthier", "berbaloi", "great"}
-    neg_words = {"stress", "expensive", "penat", "malas", "mahal", "larat", "bad", "sad", "susah", "tired"}
+    pos_words = {"nice", "fun", "enjoy", "enjoyed", "best", "sedap", "happy", "love", "crispy", "berbaloi", "great", "cantik", "awesome", "insane"}
+    neg_words = {"scary", "takut", "heights", "stress", "expensive", "penat", "malas", "mahal", "bad", "sad", "susah", "tired", "jealous", "wait", "long", "slow", "queue", "oily"}
     toks = set(cleaned.split())
     p, n = len(toks & pos_words), len(toks & neg_words)
     if p > 0 and n > 0:
@@ -695,7 +772,6 @@ def load_easyocr_reader():
 
 
 def merge_into_lines(words):
-    """Exact merge_into_lines() from your OCR ipynb."""
     if not words:
         return []
     words = sorted(words, key=lambda w: w["y"] + w["h"] / 2)
@@ -727,21 +803,13 @@ def merge_into_lines(words):
 
 
 def draw_boxes(img_bgr, words):
-    """Exact draw_boxes() from your OCR ipynb."""
     out = img_bgr.copy()
     for w in words:
-        cv2.rectangle(
-            out,
-            (w["x"], w["y"]),
-            (w["x"] + w["w"], w["y"] + w["h"]),
-            (0, 200, 0),
-            2,
-        )
+        cv2.rectangle(out, (w["x"], w["y"]), (w["x"] + w["w"], w["y"] + w["h"]), (0, 200, 0), 2)
     return out
 
 
 def extract_text_from_image(img_source, min_conf=50, upscale=1.0):
-    """Runs EasyOCR + OpenCV (from OCR ipynb), falling back to Tesseract if needed."""
     reader = load_easyocr_reader()
     if reader is not None and EASYOCR_AVAILABLE:
         try:
@@ -790,6 +858,9 @@ def extract_text_from_image(img_source, min_conf=50, upscale=1.0):
     return "", None, "OCR Unavailable"
 
 
+# ==============================================================================
+# 2.5 IMAGE HELPERS (Base64 Carousel + Tall Story Frame)
+# ==============================================================================
 def resolve_image_path(base_path: str):
     if not base_path:
         return None
@@ -802,32 +873,87 @@ def resolve_image_path(base_path: str):
     return None
 
 
+@st.cache_data(show_spinner=False)
+def image_to_data_uri(path: str) -> str:
+    mime, _ = mimetypes.guess_type(path)
+    mime = mime or "image/jpeg"
+    with open(path, "rb") as f:
+        b64 = base64.b64encode(f.read()).decode("utf-8")
+    return f"data:{mime};base64,{b64}"
+
+
+def render_post_media(image_paths):
+    """Renders single image or true swipeable horizontal IG carousel."""
+    if isinstance(image_paths, str):
+        image_paths = [image_paths]
+
+    valid_paths = [resolve_image_path(p) for p in image_paths]
+    valid_paths = [p for p in valid_paths if p is not None]
+
+    if not valid_paths:
+        first_hint = image_paths[0] if image_paths else "images/post.jpg"
+        st.markdown(
+            f'<div class="img-placeholder">'
+            f'<div style="font-size:14px; font-weight:600; color:#555;">Photo Placeholder</div>'
+            f'<div style="font-size:11px; margin-top:4px;">Put your photo at: <code>{first_hint}</code></div>'
+            f'</div>',
+            unsafe_allow_html=True,
+        )
+        return
+
+    if len(valid_paths) == 1:
+        uri = image_to_data_uri(valid_paths[0])
+        st.markdown(
+            f'<div class="ig-slide" style="margin-bottom:6px;"><img src="{uri}" alt="post"/></div>',
+            unsafe_allow_html=True,
+        )
+        return
+
+    # Multi-photo swipeable carousel
+    total = len(valid_paths)
+    slides_html = []
+    for idx, p in enumerate(valid_paths, start=1):
+        uri = image_to_data_uri(p)
+        slides_html.append(
+            f'<div class="ig-slide">'
+            f'<img src="{uri}" alt="slide {idx}"/>'
+            f'<div class="ig-slide-badge">{idx}/{total}</div>'
+            f'</div>'
+        )
+    dots_html = "".join(
+        f'<span class="ig-dot {"active" if i == 0 else ""}"></span>' for i in range(total)
+    )
+    st.markdown(
+        f'<div class="ig-carousel">{"".join(slides_html)}</div>'
+        f'<div class="ig-dots">{dots_html}</div>',
+        unsafe_allow_html=True,
+    )
+
+
 # ==============================================================================
-# 2.5 CUSTOM RIGHT-CLICK SENTIMENT POPUP (No Copy/Paste Browser Menu!)
+# 2.6 CUSTOM RIGHT-CLICK SENTIMENT POPUP (Works on Posts AND Comments Modal!)
 # ==============================================================================
 def inject_right_click_sentiment_js():
-    """Intercepts right-click on any element with .sentiment-target and shows a clean Sentiment popup."""
     components.html("""
     <script>
     (function() {
         try {
             const doc = window.parent.document;
 
-            // Create popup element once
             let popup = doc.getElementById("ig-sentiment-popup");
             if (!popup) {
                 popup = doc.createElement("div");
                 popup.id = "ig-sentiment-popup";
                 popup.style.cssText = `
                     position: fixed;
-                    z-index: 999999;
+                    z-index: 9999999;
                     display: none;
                     min-width: 195px;
-                    max-width: 260px;
+                    max-width: 265px;
                     background: #FFFFFF;
                     border: 1px solid #DBDBDB;
                     border-radius: 14px;
-                    box-shadow: 0 10px 28px rgba(0, 0, 0, 0.16);
+                    box-shadow: 0 10px 28px rgba(0, 0, 0, 0.18);
                     padding: 10px 13px;
                     font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
                     pointer-events: auto;
@@ -844,7 +970,6 @@ def inject_right_click_sentiment_js():
                         popup.style.display = "none";
                         return;
                     }
-                    // Suppress default browser menu (no Copy/Paste!)
                     e.preventDefault();
                     e.stopPropagation();
 
@@ -912,12 +1037,14 @@ def sentiment_attrs(text: str) -> str:
 
 
 # ==============================================================================
-# 3. SESSION STATE (Stories & 2 Posts: 1 Model per Post, 4 Comments each)
+# 3. SESSION STATE (Stories & 2 Posts with Diverse Sentiments + Multi-Photo)
 # ==============================================================================
 if "active_tab" not in st.session_state:
     st.session_state.active_tab = "home"
 if "active_story_id" not in st.session_state:
     st.session_state.active_story_id = None
+if "story_scan_result" not in st.session_state:
+    st.session_state.story_scan_result = None
 
 if "stories" not in st.session_state:
     st.session_state.stories = [
@@ -932,15 +1059,15 @@ if "stories" not in st.session_state:
          "fallback_text": "Pls submit assignment before 5pm arini, jgn lupa check format!"},
     ]
 
-# Reset posts if upgrading from older schema without model_type
-if "posts" not in st.session_state or "model_type" not in st.session_state.posts[0]:
+# Schema version check so new carousel & diverse comments load cleanly
+if "posts" not in st.session_state or "images" not in st.session_state.posts[0]:
     st.session_state.posts = [
         {
             "id": 1,
             "username": "jiemin_10",
             "avatar": "JM",
             "location": "The Exchange 106, TRX",
-            "image": "post1.jpeg",
+            "images": ["post1.jpeg", "images/post1_2.jpeg"],
             "model_type": "rule_dict",
             "model_label": "Dict + Rule-Based (NLTK)",
             "caption": "Visited a fintech company on the 77th floor with the gang today! The KL view from up here is crazy nice lah, learned a lot from the sharing session too.",
@@ -952,33 +1079,41 @@ if "posts" not in st.session_state or "model_type" not in st.session_state.posts
             "show_lemma": False,
             "time": "5 hours ago",
             "comments": [
-                {"user": "jk2233", "text": "The view from 77th floor is insane weh, looks like such a fun trip!", "show_lemma": False},
-                {"user": "yandi_103", "text": "Looking so professional already, pls bring me along next time sbb I also nak visit!", "show_lemma": False},
-                {"user": "koweiwei4694", "text": "Whoa the view is soooo nice weh! Hope you guys enjoyed learning kat there.", "show_lemma": False},
-                {"user": "ballbala_10", "text": "Wah working in a place like this must be so nice, next time jio me also!", "show_lemma": False},
+                # Positive
+                {"user": "jk2233", "text": "The view from 77th floor is insane weh, looks like such a fun and awesome trip!", "show_lemma": False},
+                # Mixed
+                {"user": "yandi_103", "text": "The KL view is sooo nice lah, tapi 77th floor looks scary high, I am afraid of heights!", "show_lemma": False},
+                # Neutral
+                {"user": "koweiwei4694", "text": "Which fintech company did you guys visit kat TRX? Is it part of your uni module?", "show_lemma": False},
+                # Negative
+                {"user": "ballbala_10", "text": "So jealous lah, I stuck doing assignments all day, really tired and stressed already.", "show_lemma": False},
             ],
         },
         {
             "id": 2,
-            "username": "kl_foodie_daily",
-            "avatar": "KF",
-            "location": "Petaling Jaya, Selangor",
-            "image": "images/post2.jpg",
+            "username": "jiemin_10",
+            "avatar": "JM",
+            "location": "Chasing Sunset Cafe, KL",
+            "images": ["images/post2.jpg", "images/post2_2.jpg"],
             "model_type": "spacy",
             "model_label": "spaCy + Rojak Rules",
-            "caption": "Grocery prices are rising so fast lately, tak larat nak makan kat luar every day anymore. Started cooking at home dgn saving money je lah, penat tapi berbaloi!",
-            "likes": 94,
+            "caption": "Massive western platter sharing session dgn friends! Crispy fried chicken, aglio olio, cheesy wedges and iced drinks mmg sedap gila lah, brought my film camera too!",
+            "likes": 182,
             "liked": False,
-            "reposts": 2,
-            "shares": 18,
+            "reposts": 6,
+            "shares": 27,
             "saved": False,
             "show_lemma": False,
             "time": "8 hours ago",
             "comments": [
-                {"user": "aisyah_my", "text": "Betul tu, everything is getting so expensive nowadays, mmg stress bila tengok resit.", "show_lemma": False},
-                {"user": "daniel_tan", "text": "Home cooked food is healthier and sedap also! Keep it up bro.", "show_lemma": False},
-                {"user": "britnchan", "text": "Kat mana you beli barang dapur murah sikit? Running out of budget already.", "show_lemma": False},
-                {"user": "bell_lh", "text": "Actually cooking at home is fun lah, cuma malas nak basuh pinggan lepas makan je haha.", "show_lemma": False},
+                # Positive
+                {"user": "britnchan", "text": "Omg the platter looks soooo sedap and crispy! Love the cute heart ketchup on the fries!", "show_lemma": False},
+                # Mixed
+                {"user": "bell_lh", "text": "Food looks great and tasty lah, cuma looks a bit oily and expensive for students haha.", "show_lemma": False},
+                # Neutral
+                {"user": "daniel_tan", "text": "What Fujifilm disposable camera is that? And how much is the sharing platter kat there?", "show_lemma": False},
+                # Negative
+                {"user": "aisyah_my", "text": "Went there last weekend, the queue was super long and the service was quite slow lah.", "show_lemma": False},
             ],
         },
     ]
@@ -994,13 +1129,12 @@ def open_comments_sheet(post_id: int):
         return
 
     st.markdown('<div class="sheet-handle"></div><div class="sheet-title">Comments</div>', unsafe_allow_html=True)
-    st.markdown('<div class="right-click-tip">Right-click any comment to view Sentiment Analysis</div>', unsafe_allow_html=True)
 
     for idx, cm in enumerate(post["comments"]):
         initials = cm["user"][:2].upper()
         attrs = sentiment_attrs(cm["text"])
         st.markdown(
-            f'<div class="cm-row cm-hover-target sentiment-target" {attrs}>'
+            f'<div class="cm-row sentiment-target" {attrs}>'
             f'<div class="cm-avatar">{initials}</div>'
             f'<div style="flex:1;">'
             f'<div style="font-size:13px;"><b>{html.escape(cm["user"])}</b> <span style="color:#8E8E8E; font-size:11.5px;">· 2h</span></div>'
@@ -1039,7 +1173,7 @@ def open_comments_sheet(post_id: int):
 
 
 # ==============================================================================
-# 4. STORY VIEWER MODE (EasyOCR + OpenCV Scanner from your OCR ipynb)
+# 4. STORY VIEWER MODE (Tall 9:16 Phone Frame + ⋯ Popover Menu)
 # ==============================================================================
 if st.session_state.active_tab == "story":
     story = next(
@@ -1049,110 +1183,119 @@ if st.session_state.active_tab == "story":
 
     st.markdown('<div class="story-progress-bg"><div class="story-progress-fill"></div></div>', unsafe_allow_html=True)
 
-    sh1, sh2 = st.columns([5, 1])
+    # Header: Avatar + Name | ⋯ Options Menu | × Close
+    sh1, sh_more, sh_close = st.columns([4.2, 0.9, 0.8])
     with sh1:
         st.markdown(
-            f'<div class="post-user-info" style="padding:2px 0 8px 0;">'
+            f'<div class="post-user-info" style="padding:2px 0 6px 0;">'
             f'<div class="post-avatar">{story["initials"]}</div>'
             f'<div><div class="post-username">{story["name"]} '
             f'<span style="font-weight:400; color:#737373; font-size:12px;">· {story["time"]}</span></div>'
-            f'<div class="post-location">Story Image Scanner (EasyOCR + OpenCV)</div></div></div>',
+            f'<div class="post-location">Story</div></div></div>',
             unsafe_allow_html=True,
         )
-    with sh2:
+
+    uploaded_story_file = None
+    if story["is_you"]:
+        uploaded_story_file = st.file_uploader("Upload Story Photo", type=["jpg", "jpeg", "png"], label_visibility="collapsed")
+
+    valid_story_img = None if story["is_you"] else resolve_image_path(story["image"])
+
+    with sh_more:
+        with st.popover("⋯", use_container_width=True):
+            st.markdown('<div style="font-size:12px; font-weight:700; margin-bottom:6px;">Story Tools (OCR)</div>', unsafe_allow_html=True)
+            story_model = st.radio(
+                "Lemmatiser",
+                options=["spacy", "rule_dict"],
+                format_func=lambda x: "spaCy + Rojak" if x == "spacy" else "Dict + Rule (NLTK)",
+            )
+            min_conf = st.slider("Min Confidence (%)", 0, 100, 50, 5)
+            upscale = st.slider("Upscale", 1.0, 3.0, 1.0, 0.5)
+            if st.button("Scan & Lemmatise Text", key=f"pop_scan_{story['id']}", use_container_width=True):
+                source = uploaded_story_file if story["is_you"] else valid_story_img
+                scanned, boxed_img, engine_used = ("", None, "Demo Preview")
+                if source is not None:
+                    scanned, boxed_img, engine_used = extract_text_from_image(source, min_conf=min_conf, upscale=upscale)
+                if not scanned and not story["is_you"]:
+                    scanned = story["fallback_text"]
+                    engine_used = "Demo Preview"
+
+                if scanned:
+                    lemma_res = lemmatise_by_model(scanned, story_model)
+                    s_label, s_model = predict_sentiment(scanned)
+                    st.session_state.story_scan_result = {
+                        "story_id": story["id"],
+                        "scanned": scanned,
+                        "lemma": lemma_res,
+                        "engine": engine_used,
+                        "model_label": "spaCy + Rojak Rules" if story_model == "spacy" else "Dict + Rule-Based (NLTK)",
+                        "sentiment": s_label,
+                        "sentiment_model": s_model,
+                        "boxed": boxed_img,
+                    }
+                else:
+                    st.session_state.story_scan_result = {"story_id": story["id"], "error": "No readable text detected."}
+                st.rerun()
+
+    with sh_close:
         if st.button("", icon=":material/close:", key="close_story", use_container_width=True):
             st.session_state.active_tab = "home"
             st.session_state.active_story_id = None
+            st.session_state.story_scan_result = None
             st.rerun()
 
-    with st.expander("OCR Settings (from OCR Notebook)", expanded=False):
-        min_conf = st.slider("Min Confidence (%)", 0, 100, 50, 5)
-        upscale = st.slider("Upscale Factor", 1.0, 3.0, 1.0, 0.5)
-        story_model = st.radio(
-            "Lemmatiser Model",
-            options=["spacy", "rule_dict"],
-            format_func=lambda x: "spaCy + Rojak Rules" if x == "spacy" else "Dict + Rule-Based (NLTK)",
-            horizontal=True,
+    # Tall 9:16 Story Canvas
+    if story["is_you"] and uploaded_story_file is not None:
+        b64 = base64.b64encode(uploaded_story_file.getvalue()).decode("utf-8")
+        st.markdown(
+            f'<div class="story-tall-frame"><img src="data:image/jpeg;base64,{b64}" alt="story"/></div>',
+            unsafe_allow_html=True,
+        )
+    elif not story["is_you"] and valid_story_img:
+        uri = image_to_data_uri(valid_story_img)
+        st.markdown(
+            f'<div class="story-tall-frame"><img src="{uri}" alt="story"/></div>',
+            unsafe_allow_html=True,
+        )
+    else:
+        quote_html = (
+            f'<div class="story-quote-card">"{html.escape(story["fallback_text"])}"</div>'
+            if story["fallback_text"]
+            else '<div class="story-quote-card">Upload a Story photo with text above, then tap <b>⋯</b> to scan.</div>'
+        )
+        hint_html = (
+            f'<div style="font-size:11px; color:#AAAAAA;">Put photo at <code>{story["image"]}</code> · Tap <b>⋯</b> to scan</div>'
+            if story["image"]
+            else '<div style="font-size:11px; color:#AAAAAA;">EasyOCR + OpenCV Scanner</div>'
+        )
+        st.markdown(
+            f'<div class="story-tall-frame"><div class="story-placeholder-inner">{quote_html}{hint_html}</div></div>',
+            unsafe_allow_html=True,
         )
 
-    if story["is_you"]:
-        uploaded = st.file_uploader("Upload a Story photo containing text", type=["jpg", "jpeg", "png"])
-        if uploaded is not None:
-            st.image(uploaded, use_container_width=True)
-            if st.button("Scan & Lemmatise Text", key="scan_story_upload", use_container_width=True):
-                with st.spinner("Scanning image text..."):
-                    scanned, boxed_img, engine_used = extract_text_from_image(uploaded, min_conf=min_conf, upscale=upscale)
-                if scanned:
-                    if boxed_img is not None:
-                        st.image(boxed_img, caption=f"Detected Text Regions ({engine_used})", use_container_width=True)
-                    lemma_res = lemmatise_by_model(scanned, story_model)
-                    s_label, s_model = predict_sentiment(scanned)
-                    s_meta = SENTIMENT_META.get(s_label, SENTIMENT_META["Neutral"])
-                    st.markdown(
-                        f'<div class="lemma-output" style="margin-top:8px;">'
-                        f'<div class="lemma-tag">Scanned Text ({engine_used})</div><div>{html.escape(scanned)}</div><br>'
-                        f'<div class="lemma-tag">Lemmatised</div><div>{html.escape(lemma_res)}</div><br>'
-                        f'<div class="lemma-tag">Sentiment ({s_model})</div>'
-                        f'<span style="display:inline-block; background:{s_meta["bg"]}; color:{s_meta["color"]}; border:1px solid {s_meta["border"]}; border-radius:14px; padding:2px 10px; font-weight:700; font-size:12px;">'
-                        f'{s_meta["emoji"]} {s_label}</span>'
-                        f'</div>',
-                        unsafe_allow_html=True,
-                    )
-                else:
-                    st.warning("No readable text detected. Try lowering Min Confidence or increasing Upscale.")
+    # Display OCR + Lemmatise + Sentiment Result when triggered from ⋯ menu
+    res = st.session_state.story_scan_result
+    if res and res.get("story_id") == story["id"]:
+        if res.get("error"):
+            st.warning(res["error"])
         else:
+            if res.get("boxed") is not None:
+                st.image(res["boxed"], caption=f"Detected Text ({res['engine']})", use_container_width=True)
+            s_meta = SENTIMENT_META.get(res["sentiment"], SENTIMENT_META["Neutral"])
             st.markdown(
-                '<div class="img-placeholder">'
-                '<div style="font-size:14px; font-weight:600; color:#555;">Live Story OCR Scanner</div>'
-                '<div style="font-size:12px; margin-top:6px;">Upload any photo with Malay-English text above to detect text boxes, lemmatise, and analyze sentiment.</div>'
-                '</div>',
-                unsafe_allow_html=True,
-            )
-    else:
-        valid_story_img = resolve_image_path(story["image"])
-        if valid_story_img:
-            st.image(valid_story_img, use_container_width=True)
-        else:
-            st.markdown(
-                f'<div class="img-placeholder">'
-                f'<div style="font-size:14px; font-weight:600; color:#555;">Story Photo Placeholder</div>'
-                f'<div style="font-size:11.5px; margin-top:4px;">Put your photo with text at: <code>{story["image"]}</code></div>'
-                f'<div style="font-size:12px; color:#262626; margin-top:12px; font-style:italic;">"{story["fallback_text"]}"</div>'
-                f'</div>',
-                unsafe_allow_html=True,
-            )
-
-        if st.button("Scan & Lemmatise Text", key=f"scan_story_{story['id']}", use_container_width=True):
-            boxed_img = None
-            engine_used = "Demo Preview"
-            scanned = ""
-            if valid_story_img:
-                with st.spinner("Scanning image text..."):
-                    scanned, boxed_img, engine_used = extract_text_from_image(valid_story_img, min_conf=min_conf, upscale=upscale)
-            if not scanned:
-                scanned = story["fallback_text"]
-                engine_used = "Demo Preview"
-
-            if boxed_img is not None:
-                st.image(boxed_img, caption=f"Detected Text Regions ({engine_used})", use_container_width=True)
-
-            lemma_res = lemmatise_by_model(scanned, story_model)
-            s_label, s_model = predict_sentiment(scanned)
-            s_meta = SENTIMENT_META.get(s_label, SENTIMENT_META["Neutral"])
-            st.markdown(
-                f'<div class="lemma-output" style="margin-top:8px;">'
-                f'<div class="lemma-tag">Scanned Text ({engine_used})</div><div>{html.escape(scanned)}</div><br>'
-                f'<div class="lemma-tag">Lemmatised</div><div>{html.escape(lemma_res)}</div><br>'
-                f'<div class="lemma-tag">Sentiment ({s_model})</div>'
+                f'<div class="lemma-output" style="padding:8px 4px;">'
+                f'<div class="lemma-tag">Scanned Text ({res["engine"]})</div><div style="color:#000; margin-bottom:6px;">{html.escape(res["scanned"])}</div>'
+                f'<div class="lemma-tag">Lemmatised ({res["model_label"]})</div><div style="margin-bottom:6px;">{html.escape(res["lemma"])}</div>'
+                f'<div class="lemma-tag">Sentiment ({res["sentiment_model"]})</div>'
                 f'<span style="display:inline-block; background:{s_meta["bg"]}; color:{s_meta["color"]}; border:1px solid {s_meta["border"]}; border-radius:14px; padding:2px 10px; font-weight:700; font-size:12px;">'
-                f'{s_meta["emoji"]} {s_label}</span>'
+                f'{s_meta["emoji"]} {res["sentiment"]}</span>'
                 f'</div>',
                 unsafe_allow_html=True,
             )
 
 
 # ==============================================================================
-# 5. MAIN APP VIEW (Top Bar + Home / Word / Create + Bottom Bar)
+# 5. MAIN APP VIEW (Top Bar + Home / NLP Lab / Create + Bottom Bar)
 # ==============================================================================
 else:
     t1, t2, t3 = st.columns([1, 4, 1])
@@ -1178,12 +1321,12 @@ else:
             with s_cols[idx]:
                 if st.button(s["initials"], key=f"story_btn_{s['id']}"):
                     st.session_state.active_story_id = s["id"]
+                    st.session_state.story_scan_result = None
                     st.session_state.active_tab = "story"
                     st.rerun()
                 st.markdown(f'<div class="story-name">{s["name"]}</div>', unsafe_allow_html=True)
 
         st.markdown('<div class="stories-divider"></div>', unsafe_allow_html=True)
-        st.markdown('<div class="right-click-tip">Tip: Right-click any post caption or comment for Sentiment Analysis</div>', unsafe_allow_html=True)
 
         for post in st.session_state.posts:
             pid = post["id"]
@@ -1198,18 +1341,10 @@ else:
             )
             st.markdown(header_html, unsafe_allow_html=True)
 
-            valid_img = resolve_image_path(post["image"])
-            if valid_img:
-                st.image(valid_img, use_container_width=True)
-            else:
-                placeholder_html = (
-                    f'<div class="img-placeholder">'
-                    f'<div style="font-size:14px; font-weight:600; color:#555;">Photo Placeholder</div>'
-                    f'<div style="font-size:11px; margin-top:4px;">Put your photo at: <code>{post["image"]}</code></div>'
-                    f'</div>'
-                )
-                st.markdown(placeholder_html, unsafe_allow_html=True)
+            # Single photo or swipeable multi-photo carousel
+            render_post_media(post["images"])
 
+            # Action Bar
             a1, a2, a3, a4, spacer, a5 = st.columns([0.95, 0.72, 0.72, 0.85, 2.0, 0.45], gap="small")
             with a1:
                 like_key = f"liked_{pid}" if post["liked"] else f"unliked_{pid}"
@@ -1258,7 +1393,7 @@ else:
 
             st.markdown('<div class="post-divider"></div>', unsafe_allow_html=True)
 
-    # --- TAB 2: WORD / SENTENCE LEMMATISER & SENTIMENT TESTER ---
+    # --- TAB 2: NLP LAB ---
     elif st.session_state.active_tab == "word":
         st.markdown('<div style="font-size:16px; font-weight:700; margin:10px 0 4px 0;">NLP Lab (Dict+Rule vs. spaCy)</div>', unsafe_allow_html=True)
         st.caption("Compare both lemmatisation models and test Sentiment Analysis live.")
@@ -1281,33 +1416,38 @@ else:
                 unsafe_allow_html=True,
             )
 
-    # --- TAB 3: CREATE POST ---
+    # --- TAB 3: CREATE POST (Supports Multiple Photos!) ---
     elif st.session_state.active_tab == "create":
         st.markdown('<div style="font-size:16px; font-weight:700; margin:10px 0 4px 0;">New Post</div>', unsafe_allow_html=True)
         with st.form("new_post_form"):
-            username = st.text_input("Username", value="malaysia_student")
+            username = st.text_input("Username", value="jiemin_10")
             location = st.text_input("Location", value="Kuala Lumpur, Malaysia")
             model_choice = st.selectbox(
-                "Lemmatiser Model for this Post",
+                "Lemmatiser Model",
                 options=["spacy", "rule_dict"],
                 format_func=lambda x: "spaCy + Rojak Rules" if x == "spacy" else "Dict + Rule-Based (NLTK)",
             )
             caption = st.text_area("Write a caption...", placeholder="Type a Bahasa Rojak caption...")
-            uploaded_img = st.file_uploader("Upload Photo (optional)", type=["jpg", "jpeg", "png"])
+            uploaded_imgs = st.file_uploader("Upload Photos (select 1 or more)", type=["jpg", "jpeg", "png"], accept_multiple_files=True)
             if st.form_submit_button("Share") and caption.strip():
                 new_id = max(p["id"] for p in st.session_state.posts) + 1
-                img_path = "images/post1.jpg"
-                if uploaded_img is not None:
+                saved_paths = []
+                if uploaded_imgs:
                     os.makedirs("images", exist_ok=True)
-                    img_path = f"images/custom_{new_id}.jpg"
-                    with open(img_path, "wb") as f:
-                        f.write(uploaded_img.getbuffer())
+                    for i, up in enumerate(uploaded_imgs):
+                        p = f"images/custom_{new_id}_{i}.jpg"
+                        with open(p, "wb") as f:
+                            f.write(up.getbuffer())
+                        saved_paths.append(p)
+                else:
+                    saved_paths = ["images/post2.jpg"]
+
                 st.session_state.posts.insert(0, {
                     "id": new_id,
                     "username": username.strip() or "guest",
                     "avatar": (username.strip()[:2] or "GU").upper(),
                     "location": location.strip() or "Malaysia",
-                    "image": img_path,
+                    "images": saved_paths,
                     "model_type": model_choice,
                     "model_label": "spaCy + Rojak Rules" if model_choice == "spacy" else "Dict + Rule-Based (NLTK)",
                     "caption": caption.strip(),
@@ -1341,5 +1481,4 @@ else:
     with b5:
         st.button("", icon=":material/person:", key="nav_profile", help="Profile", use_container_width=True)
 
-# Inject the custom Right-Click Sentiment popup listener
 inject_right_click_sentiment_js()
