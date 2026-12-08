@@ -251,21 +251,23 @@ div.st-key-story_btn_0 button::after {
 .ar-lemma-pill {
     position: absolute;
     box-sizing: border-box;
-    background: background: #141416;
+    background: #141416;
     color: #FFFFFF;
-    border: 1px solid rgba(255, 255, 255, 0.25);
-    border-radius: 12px;
-    padding: 3px 8px;
-    font-weight: 700;
+    border: 1px solid rgba(255, 255, 255, 0.22);
+    border-radius: 6px;
+    padding: 2px 6px;
+    font-size: 11px;
+    font-weight: 600;
     line-height: 1.25;
-    display: flex;
+    display: inline-flex;
     align-items: center;
     justify-content: center;
     text-align: center;
     z-index: 15;
-    box-shadow: 0 3px 10px rgba(0, 0, 0, 0.35);
+    box-shadow: 0 2px 8px rgba(0, 0, 0, 0.35);
+    max-width: 92%;
     overflow: hidden;
-    word-break: break-word;
+    text-overflow: ellipsis;
 }
 .story-ar-badge {
     position: absolute;
@@ -1017,7 +1019,7 @@ def ocr_crop(crop: Image.Image, kind: str) -> str:
             th = _otsu(np.asarray(gg))
             gg = gg.point(lambda p: 255 if p > th else 0)
         gg = ImageOps.expand(gg, border=30, fill=255)
-        data = pytesseract.image_to_data(gg, output_type=TessOutput.DICT, config="--oem 3 --psm 6")
+        data = pytesseract.image_to_data(gg, output_type=TessOutput.DICT, config="--oem 3 --psm 7")
         words = [(w, float(c)) for w, c in zip(data["text"], data["conf"]) if w.strip() and float(c) >= 0]
         if not words:
             continue
@@ -1558,8 +1560,7 @@ if st.session_state.active_tab == "story":
         for ov in res["overlays"]:
             ar_pills_html += (
                 f'<div class="ar-lemma-pill" '
-                f'style="left:{ov["left"]}%; top:{ov["top"]}%; width:{ov["width"]}%; height:{ov["height"]}%; '
-                f'font-size:{ov.get("font_px", 13)}px;">'
+                f'style="left:{ov["left"]}%; top:{ov["top"]}%; min-width:{max(ov["width"], 12)}%;">'
                 f'{html.escape(ov["lemma"])}</div>'
             )
         s_meta = SENTIMENT_META.get(res["sentiment"], SENTIMENT_META["Neutral"])
