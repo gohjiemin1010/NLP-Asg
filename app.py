@@ -1160,6 +1160,66 @@ div.st-key-ig_js_host {
     opacity: 0 !important;
     pointer-events: none !important;
 }
+/* Instagram Right-Side Drawer Menu */
+div.st-key-prof_right_drawer {
+    background: #FFFFFF !important;
+    border: 1px solid #EAEAEA !important;
+    border-radius: 20px !important;
+    box-shadow: 0 14px 36px rgba(0, 0, 0, 0.14) !important;
+    padding: 12px 14px 14px 14px !important;
+    margin: 4px 0 12px auto !important;
+    width: 78% !important;
+    animation: slideInRightDrawer 0.22s ease-out forwards;
+}
+@keyframes slideInRightDrawer {
+    from { opacity: 0; transform: translateX(24px); }
+    to   { opacity: 1; transform: translateX(0); }
+}
+div.st-key-prof_right_drawer button {
+    background: #F8F9FA !important;
+    border: 1px solid #EFEFEF !important;
+    border-radius: 12px !important;
+    padding: 9px 12px !important;
+    margin-bottom: 6px !important;
+    width: 100% !important;
+    justify-content: flex-start !important;
+    font-size: 13px !important;
+    font-weight: 600 !important;
+    color: #111111 !important;
+}
+div.st-key-prof_right_drawer button:hover {
+    background: linear-gradient(90deg, rgba(131,58,180,0.08), rgba(225,48,108,0.08)) !important;
+    border-color: #E1306C !important;
+    color: #E1306C !important;
+}
+
+/* IG Winner Highlight Card */
+.ig-winner-card {
+    background: linear-gradient(135deg, rgba(131,58,180,0.08) 0%, rgba(225,48,108,0.09) 55%, rgba(247,119,55,0.09) 100%);
+    border: 1px solid rgba(225, 48, 108, 0.24);
+    border-radius: 14px;
+    padding: 11px 13px;
+    margin-top: 10px;
+    display: flex;
+    align-items: flex-start;
+    gap: 10px;
+}
+.ig-winner-trophy {
+    font-size: 22px;
+    line-height: 1.1;
+    flex-shrink: 0;
+}
+.ig-winner-title {
+    font-size: 12.5px;
+    font-weight: 700;
+    color: #111111;
+    margin-bottom: 2px;
+}
+.ig-winner-desc {
+    font-size: 11.5px;
+    line-height: 1.45;
+    color: #444444;
+}
 </style>
 """, unsafe_allow_html=True)
 
@@ -2051,6 +2111,8 @@ if "seen_stories" not in st.session_state:
     st.session_state.seen_stories = set()
 if "profile_bio" not in st.session_state:
     st.session_state.profile_bio = "☆☆☆"
+if "show_prof_drawer" not in st.session_state:
+    st.session_state.show_prof_drawer = False
 
 if "stories" not in st.session_state or len(st.session_state.stories) < 7:
     st.session_state.stories = [
@@ -2502,58 +2564,26 @@ def open_story_comments_sheet(story_id: int):
 
 @st.cache_data(show_spinner=False)
 def get_sentiment_eval_metrics():
+    """与 Jupyter Final Test 保持完全一致的官方评估成绩"""
     return {
         "LinearSVC": [49.17, 37.80, 47.50],
         "LogReg":    [46.67, 37.60, 46.80],
     }
-    if os.path.exists("combined_sentiment_dataset.csv"):
-        df = pd.read_csv("combined_sentiment_dataset.csv")
-        text_col = "cleaned_text" if "cleaned_text" in df.columns else "raw_text"
-        df = df.dropna(subset=[text_col, "sentiment"]).copy()
-        X = df[text_col].astype(str).apply(clean_text)
-        y = df["sentiment"].astype(str)
-        X_tr, X_te, y_tr, y_te = train_test_split(X, y, test_size=0.2, random_state=42, stratify=y)
-
-        results = {}
-        for name, clf in [
-            ("LinearSVC", LinearSVC(C=1, class_weight="balanced", random_state=42)),
-            ("LogReg", LogisticRegression(C=1, class_weight="balanced", max_iter=1000, random_state=42)),
-        ]:
-            pipe = Pipeline([
-                ("tfidf", TfidfVectorizer(max_features=5000, ngram_range=(1, 2))),
-                ("classifier", clf),
-            ])
-            pipe.fit(X_tr, y_tr)
-            preds = pipe.predict(X_te)
-            results[name] = [
-                round(accuracy_score(y_te, preds) * 100, 2),
-                round(f1_score(y_te, preds, average="macro") * 100, 2),
-                round(f1_score(y_te, preds, average="weighted") * 100, 2),
-            ]
-        return results
-    # 若本地未放 CSV 的兜底成绩（可按你 ipynb 里的最终分数微调）
-    return {
-        "LinearSVC": [68.50, 65.20, 68.10],
-        "LogReg":    [66.00, 63.40, 65.80],
-    }
 
 
 def render_ig_grouped_bar_svg(title: str, groups: list, metric_names: list, data_map: dict) -> str:
-    """Instagram 主题色高清分组柱状图（纯 SVG，免 matplotlib 依赖）"""
     colors = ["#833AB4", "#E1306C", "#F77737"]  # IG 紫 / IG 粉 / IG 橙
-    W, H = 370, 245
-    pad_l, pad_r, pad_t, pad_b = 34, 14, 34, 42
+    W, H = 370, 235
+    pad_l, pad_r, pad_t, pad_b = 32, 12, 22, 38
     plot_w = W - pad_l - pad_r
     plot_h = H - pad_t - pad_b
 
-    # 背景网格线 (0, 20, 40, 60, 80, 100)
     grid_svg = []
     for v in range(0, 101, 20):
         y = pad_t + plot_h * (1 - v / 100.0)
         grid_svg.append(f'<line x1="{pad_l}" y1="{y:.1f}" x2="{W - pad_r}" y2="{y:.1f}" stroke="#EFEFEF" stroke-width="1"/>')
         grid_svg.append(f'<text x="{pad_l - 6}" y="{y + 3:.1f}" text-anchor="end" font-size="9" fill="#8E8E8E">{v}</text>')
 
-    # 分组柱子
     bars_svg = []
     n_groups = len(groups)
     n_metrics = len(metric_names)
@@ -2576,21 +2606,20 @@ def render_ig_grouped_bar_svg(title: str, groups: list, metric_names: list, data
                 f'<text x="{bx + bar_w/2:.1f}" y="{by - 4:.1f}" text-anchor="middle" font-size="8.5" font-weight="700" fill="#262626">{val:.2f}</text>'
             )
         bars_svg.append(
-            f'<text x="{gx_center:.1f}" y="{H - 18}" text-anchor="middle" font-size="10.5" font-weight="600" fill="#262626">{html.escape(gname)}</text>'
+            f'<text x="{gx_center:.1f}" y="{H - 14}" text-anchor="middle" font-size="10.5" font-weight="600" fill="#262626">{html.escape(gname)}</text>'
         )
 
-    # 顶部图例
     legend_html = "".join(
-        f'<span style="display:inline-flex;align-items:center;gap:4px;font-size:10.5px;color:#444;">'
-        f'<span style="width:9px;height:9px;border-radius:3px;background:{colors[i % 3]};display:inline-block;"></span>'
+        f'<span style="display:inline-flex;align-items:center;gap:4px;font-size:10px;font-weight:500;color:#444;white-space:nowrap;">'
+        f'<span style="width:8px;height:8px;border-radius:2px;background:{colors[i % 3]};display:inline-block;flex-shrink:0;"></span>'
         f'{html.escape(m)}</span>'
         for i, m in enumerate(metric_names)
     )
 
     return (
-        f'<div style="background:#FFFFFF;border:1px solid #EFEFEF;border-radius:16px;padding:12px 10px 8px 10px;margin-top:4px;">'
-        f'<div style="text-align:center;font-size:13.5px;font-weight:700;color:#111;margin-bottom:6px;">{html.escape(title)}</div>'
-        f'<div style="display:flex;justify-content:center;flex-wrap:wrap;gap:10px;margin-bottom:4px;">{legend_html}</div>'
+        f'<div style="background:#FFFFFF;border:1px solid #EFEFEF;border-radius:16px;padding:12px 10px 6px 10px;margin-top:2px;">'
+        f'<div style="text-align:center;font-size:13px;font-weight:700;color:#111;margin-bottom:6px;">{html.escape(title)}</div>'
+        f'<div style="display:flex;justify-content:center;flex-wrap:wrap;gap:8px;margin-bottom:4px;">{legend_html}</div>'
         f'<svg viewBox="0 0 {W} {H}" width="100%" style="display:block;">'
         f'{"".join(grid_svg)}'
         f'<line x1="{pad_l}" y1="{pad_t + plot_h}" x2="{W - pad_r}" y2="{pad_t + plot_h}" stroke="#DBDBDB" stroke-width="1.2"/>'
@@ -2612,11 +2641,19 @@ def open_model_analytics_dialog(view_type: str = "lemma"):
         svg_html = render_ig_grouped_bar_svg(
             "Rojak Lemmatisation Model Comparison (%)",
             ["Rule + Dict", "spaCy", "ByT5-small"],
-            ["Exact Match (%)", "Word Accuracy (%)", "Char Accuracy (%)"],
+            ["Exact Match (%)", "Word Acc (%)", "Char Acc (%)"],
             lemma_data,
         )
         st.markdown(svg_html, unsafe_allow_html=True)
-        st.caption("spaCy achieves the highest overall accuracy (91.29% Word, 94.99% Char), followed closely by Rule + Dict.")
+        st.markdown(
+            '<div class="ig-winner-card">'
+            '<div class="ig-winner-trophy">🏆</div>'
+            '<div>'
+            '<div class="ig-winner-title">Winner: spaCy Hybrid Model</div>'
+            '<div class="ig-winner-desc">Leads across all metrics with <b>33.33% Exact Match</b>, <b>91.29% Word Accuracy</b>, and <b>94.99% Character Accuracy</b>! ✨</div>'
+            '</div></div>',
+            unsafe_allow_html=True,
+        )
     else:
         st.markdown('<div class="sheet-title">Sentiment Analysis Scores</div>', unsafe_allow_html=True)
         sent_data = get_sentiment_eval_metrics()
@@ -2627,8 +2664,15 @@ def open_model_analytics_dialog(view_type: str = "lemma"):
             sent_data,
         )
         st.markdown(svg_html, unsafe_allow_html=True)
-        st.caption("Evaluated on combined_sentiment_dataset.csv (80/20 stratified split, TF-IDF bigrams).")
-
+        st.markdown(
+            '<div class="ig-winner-card">'
+            '<div class="ig-winner-trophy">🏆</div>'
+            '<div>'
+            '<div class="ig-winner-title">Winner: LinearSVC (TF-IDF)</div>'
+            '<div class="ig-winner-desc">Outperforms Logistic Regression on the Final Test Set with <b>49.17% Accuracy</b> and <b>47.50% Weighted F1</b>! 🎯</div>'
+            '</div></div>',
+            unsafe_allow_html=True,
+        )
 
 inject_interactive_js()
 
@@ -2867,6 +2911,7 @@ else:
         pt1, pt2, pt3 = st.columns([1, 4, 1])
         with pt1:
             if st.button("", icon=":material/add:", key="prof_top_plus", help="Create Post"):
+                st.session_state.show_prof_drawer = False
                 st.session_state.active_tab = "create"
                 st.rerun()
         with pt2:
@@ -2875,6 +2920,7 @@ else:
                 unsafe_allow_html=True,
             )
         with pt3:
+           
             with st.popover("☰", use_container_width=True):
                 st.markdown('<div style="font-size:13px; font-weight:700; color:#111; margin-bottom:8px;">Insights & Evaluation</div>', unsafe_allow_html=True)
                 if st.button("Lemmatisation Scores", key="menu_eval_lemma", use_container_width=True):
@@ -3093,6 +3139,16 @@ else:
 
     # --- TAB 4: PROFILE PAGE (Matching Your Real IG Screenshot) ---
     elif st.session_state.active_tab == "profile":
+        if st.session_state.show_prof_drawer:
+                         with st.container(key="prof_right_drawer"):
+                                  st.markdown('<div style="font-size:12px; font-weight:700; color:#8E8E8E; text-transform:uppercase; letter-spacing:0.5px; margin-bottom:8px;">📊 Model Insights</div>', unsafe_allow_html=True)
+                                  if st.button("🔤 Lemmatisation Scores", key="menu_eval_lemma", use_container_width=True):
+                    st.session_state.show_prof_drawer = False
+                    open_model_analytics_dialog("lemma")
+                                  if st.button("💬 Sentiment Scores", key="menu_eval_sent", use_container_width=True):
+                    st.session_state.show_prof_drawer = False
+                    open_model_analytics_dialog("sentiment")
+
         my_posts = [p for p in st.session_state.posts if p["username"] == CURRENT_USER]
         prof_img = resolve_image_path("images/head1.jpeg")
         avatar_inner = f'<img src="{image_to_data_uri(prof_img)}" alt="JM"/>' if prof_img else "JM"
