@@ -99,14 +99,15 @@ header {visibility: hidden;}
 .block-container {
     max-width: 430px !important;
     min-height: calc(100vh - 40px) !important;
+    height: auto !important;
+    flex: 0 0 auto !important;
     background-color: #FFFFFF;
     border: 1px solid #DBDBDB;
     border-radius: 30px;
     box-shadow: 0 12px 35px rgba(0, 0, 0, 0.08);
-    padding: 12px 14px 0px 14px !important;
+    padding: 12px 14px 76px 14px !important;
     margin-top: 16px !important;
     margin-bottom: 24px !important;
-    overflow: visible !important;
 }
 div[data-testid="stHorizontalBlock"] {
     gap: 0.12rem !important;
@@ -1045,16 +1046,19 @@ div[class*="st-key-story_modal_send_"] button {
     padding-top: 8px;
 }
 div.st-key-ig_bottom_nav {
-    position: sticky !important;
+    position: fixed !important;
     bottom: 0 !important;
-    width: calc(100% + 28px) !important;
-    margin-left: -14px !important;
-    margin-right: -14px !important;
+    left: 50%;
+    width: 430px;
+    max-width: 100vw !important;
     box-sizing: border-box !important;
     background-color: #FFFFFF !important;
     border-top: 1px solid #DBDBDB !important;
-    border-radius: 0 0 30px 30px !important;
+    border-left: 1px solid #DBDBDB !important;
+    border-right: 1px solid #DBDBDB !important;
+    border-radius: 0 !important;
     padding: 8px 10px 10px 10px !important;
+    margin: 0 !important;
     z-index: 9999 !important;
     box-shadow: 0 -4px 16px rgba(0, 0, 0, 0.06) !important;
 }
@@ -1952,6 +1956,20 @@ def inject_interactive_js():
             doc.addEventListener("pointercancel", resumeStory, true);
             doc.addEventListener("animationend", onAnimEnd, true);
             doc.addEventListener("dblclick", onDblClick, true);
+            
+            const syncBottomNav = () => {
+                const nav = doc.querySelector('div.st-key-ig_bottom_nav');
+                const box = doc.querySelector('.block-container');
+                if (nav && box) {
+                    const r = box.getBoundingClientRect();
+                    nav.style.setProperty("left", r.left + "px", "important");
+                    nav.style.setProperty("width", r.width + "px", "important");
+                    nav.style.setProperty("transform", "none", "important");
+                }
+            };
+            syncBottomNav();
+            setTimeout(syncBottomNav, 120);
+            window.parent.addEventListener("resize", syncBottomNav);
 
             doc.__igCleanup = () => {
                 doc.removeEventListener("contextmenu", onContextMenu, true);
@@ -1963,6 +1981,7 @@ def inject_interactive_js():
                 doc.removeEventListener("pointercancel", resumeStory, true);
                 doc.removeEventListener("animationend", onAnimEnd, true);
                 doc.removeEventListener("dblclick", onDblClick, true);
+                window.parent.removeEventListener("resize", syncBottomNav);
             };
         } catch (err) {}
     })();
