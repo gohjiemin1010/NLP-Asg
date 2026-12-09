@@ -102,11 +102,11 @@ header {visibility: hidden;}
     border: 1px solid #DBDBDB;
     border-radius: 30px;
     box-shadow: 0 12px 35px rgba(0, 0, 0, 0.08);
-    padding: 12px 14px 72px 14px !important;
+    padding: 12px 14px 0px 14px !important;
     margin-top: 16px !important;
     margin-bottom: 24px !important;
+    overflow: visible !important;
 }
-
 div[data-testid="stHorizontalBlock"] {
     gap: 0.12rem !important;
     align-items: center !important;
@@ -378,7 +378,8 @@ div[class*="st-key-story_bar_in_"] input {
 }
 div[class*="st-key-story_liked_"] button,
 div[class*="st-key-story_unliked_"] button,
-div[class*="st-key-story_cm_open_"] button {
+div[class*="st-key-story_cm_open_"] button,
+div[class*="st-key-story_share_"] button {
     height: 40px !important;
     display: flex !important;
     align-items: center !important;
@@ -617,7 +618,26 @@ div[class*="st-key-story_liked_"] button::before {
     padding: 2px 8px;
     white-space: nowrap;
 }
-
+.model-pill-rule {
+    font-size: 10px;
+    font-weight: 600;
+    color: #0369A1;
+    background-color: #E0F2FE;
+    border: 1px solid #BAE6FD;
+    border-radius: 12px;
+    padding: 2px 8px;
+    white-space: nowrap;
+}
+.model-pill-spacy {
+    font-size: 10px;
+    font-weight: 600;
+    color: #15803D;
+    background-color: #DCFCE7;
+    border: 1px solid #BBF7D0;
+    border-radius: 12px;
+    padding: 2px 8px;
+    white-space: nowrap;
+}
 .model-pill-byt5 {
     font-size: 10px;
     font-weight: 600;
@@ -1017,19 +1037,16 @@ div[class*="st-key-story_modal_send_"] button {
     padding-top: 8px;
 }
 div.st-key-ig_bottom_nav {
-    position: fixed !important;
+    position: sticky !important;
     bottom: 0 !important;
-    left: 50% !important;
-    transform: translateX(-50%) !important;
-    width: 100% !important;
-    max-width: 430px !important;
+    width: calc(100% + 28px) !important;
+    margin-left: -14px !important;
+    margin-right: -14px !important;
     box-sizing: border-box !important;
     background-color: #FFFFFF !important;
     border-top: 1px solid #DBDBDB !important;
-    border-left: 1px solid #DBDBDB !important;
-    border-right: 1px solid #DBDBDB !important;
+    border-radius: 0 0 30px 30px !important;
     padding: 8px 10px 10px 10px !important;
-    margin: 0 !important;
     z-index: 9999 !important;
     box-shadow: 0 -4px 16px rgba(0, 0, 0, 0.06) !important;
 }
@@ -1482,6 +1499,8 @@ def find_caption_boxes(pil_img: Image.Image, max_side=640):
     arr = np.asarray(small).astype(np.int16)
     sh, sw = arr.shape[:2]
     mn, mx = arr.min(axis=2), arr.max(axis=2)
+    sat = mx - mn
+    bright = (mn + mx) / 2.0
 
     masks = {
         "light": mn > 220,
@@ -2612,15 +2631,7 @@ if st.session_state.active_tab == "story":
         if st.button(cm_btn_txt, icon=":material/chat_bubble:", key=f"story_cm_open_{story['id']}", use_container_width=True):
             open_story_comments_sheet(story["id"])
     with sb_share:
-        st.markdown(
-            '<div class="story-share-icon">'
-            '<svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="#111111" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">'
-            '<line x1="22" y1="2" x2="11" y2="13"></line>'
-            '<polygon points="22 2 15 22 11 13 2 9 22 2"></polygon>'
-            '</svg></div>',
-            unsafe_allow_html=True,
-        )
-
+        st.button("", icon=":material/send:", key=f"story_share_{story['id']}", use_container_width=True)
 
 # ==============================================================================
 # 5. MAIN APP VIEW (Top Bar + Home / NLP Lab / Create / Profile + Bottom Bar)
@@ -2679,8 +2690,8 @@ else:
 
         for post in st.session_state.posts:
             pid = post["id"]
-            pill_cls = "model-pill-byt5" if post["model_type"] == "byt5" else "model-pill"
-            p_avatar = render_avatar_html(post.get("avatar_img", ""), post["avatar"], css_class="post-avatar")
+            pill_cls = {"rule_dict": "model-pill-rule", "spacy": "model-pill-spacy", "byt5": "model-pill-byt5", }.get(post["model_type"], "model-pill")
+            p_avatar = render_avatar_html(post.get("avatar_img", ""), post["avatar"], css_class=get_post_avatar_class(post["username"]),)
             header_html = (
                 f'<div class="post-header">'
                 f'<div class="post-user-info">'
