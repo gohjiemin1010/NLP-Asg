@@ -1544,7 +1544,7 @@ def ocr_crop(crop: Image.Image, kind: str) -> str:
         pill_mask = ndi.binary_fill_holes(ndi.binary_closing(shell, structure=np.ones((5, 5))))[2:-2, 2:-2]
         cleaned_arr = np.where(pill_mask, arr, 0).astype(np.uint8)
         g = ImageOps.invert(ImageOps.autocontrast(Image.fromarray(cleaned_arr)))
-    else kind == "light":
+    elif kind == "light":
         shell = np.pad(arr > 205, 2, mode="constant", constant_values=False)
         pill_mask = ndi.binary_fill_holes(ndi.binary_closing(shell, structure=np.ones((5, 5))))[2:-2, 2:-2]
         cleaned_arr = np.where(pill_mask, arr, 255).astype(np.uint8)
