@@ -1888,7 +1888,7 @@ if "seen_stories" not in st.session_state:
 if "profile_bio" not in st.session_state:
     st.session_state.profile_bio = "☆☆☆"
 
-if "stories" not in st.session_state or "avatar_img" not in st.session_state.stories[0]:
+if "stories" not in st.session_state or len(st.session_state.stories) < 7:
     st.session_state.stories = [
         {"id": 0, "name": "Your story", "initials": "JM", "avatar_img": "images/head1.jpeg", "is_you": True, "time": "Upload", "image": None, "fallback_text": "",
          "liked": False, "comments": []},
@@ -2570,7 +2570,7 @@ else:
         inject_story_avatar_css(st.session_state.stories, st.session_state.seen_stories)
 
         with st.container(key="story_scroll_bar"):
-            s_cols = st.columns(5, gap="small")
+            s_cols = st.columns(len(st.session_state.stories), gap="small")
             for idx, s in enumerate(st.session_state.stories):
                 with s_cols[idx]:
                     if st.button(s["initials"], key=f"story_btn_{s['id']}"):
