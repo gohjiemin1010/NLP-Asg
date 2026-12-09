@@ -1695,6 +1695,35 @@ def render_avatar_html(avatar_path: str, fallback_initials: str, css_class: str 
         return f'<div class="{css_class}"><img src="{uri}" alt="{fallback_initials}"/></div>'
     return f'<div class="{css_class}">{html.escape(fallback_initials)}</div>'
 
+
+def inject_story_avatar_css(stories, seen_ids):
+    rules = []
+    for s in stories:
+        is_grey = (s["id"] == 0) or (s["id"] in seen_ids)
+        ring = (
+            "linear-gradient(#D8D8D8, #D8D8D8)"
+            if is_grey
+            else "linear-gradient(45deg, #f09433 0%, #e6683c 25%, #dc2743 50%, #cc2366 75%, #bc1888 100%)"
+        )
+        valid = resolve_image_path(s.get("avatar_img", ""))
+        if valid:
+            uri = image_to_data_uri(valid)
+            rules.append(f"""
+            div.st-key-story_btn_{s['id']} button[data-testid="stBaseButton-secondary"] {{
+                background: url("{uri}") center/cover no-repeat padding-box, {ring} border-box !important;
+                color: transparent !important;
+            }}
+            """)
+        elif is_grey:
+            rules.append(f"""
+            div.st-key-story_btn_{s['id']} button[data-testid="stBaseButton-secondary"] {{
+                background: linear-gradient(#F4F4F4, #F4F4F4) padding-box, {ring} border-box !important;
+            }}
+            """)
+    if rules:
+        st.markdown(f"<style>{''.join(rules)}</style>", unsafe_allow_html=True)
+
+
 def get_post_avatar_class(username: str) -> str:
     story = next(
         (s for s in st.session_state.stories if not s.get("is_you") and s["name"] == username),
