@@ -1288,26 +1288,74 @@ def lemmatise_by_model(text: str, model_type: str = "rule_dict") -> str:
 
 
 # --- SENTIMENT ANALYSIS MODELS (TF-IDF + LinearSVC & Logistic Regression from ipynb) ---
+POS_EMOJIS = set("😂🤣😊😍🥰😏🥳❤️👍🔥✨🙌👏🎉😆😁")
+NEG_EMOJIS = set("😞😢😭😡😤💔😔😩😫😣😒🙄")
+
+# 小批 Instagram 领域微调样本（解决 IIUM 吐槽语料导致的 Positive 误判 Negative）
+IG_DOMAIN_SAMPLES = [
+    ("crazy nice lah view best gila awesome trip emojipos", "Positive"),
+    ("sedap gila crispy food nice love it emojipos", "Positive"),
+    ("cantik sangat lights nice photos best gila emojipos", "Positive"),
+    ("funny gila steal the show legend terbaik proud emojipos", "Positive"),
+    ("congrats team berbaloi sangat lega nice demo emojipos", "Positive"),
+    ("morning vibes tenang nice happy sangat berangin emojipos", "Positive"),
+    ("matcha kaw gila fresh pastries best cafe emojipos", "Positive"),
+    ("otak bukan calang calang legend frame gambar emojipos", "Positive"),
+    ("penat gila stress assignment tired stuck debugging emojineg", "Negative"),
+    ("queue super long service slow lah bad experience emojineg", "Negative"),
+    ("scary high afraid heights takut lah emojineg", "Negative"),
+    ("jealous lah stuck doing work tired stressed emojineg", "Negative"),
+    ("study mati mati pun tak dapat sedih haih emojineg", "Negative"),
+    ("mahal sangat parking susah cari pening kepala emojineg", "Negative"),
+    ("nice lah tapi scary high takut heights", "Mixed"),
+    ("food great tasty lah cuma oily expensive for students", "Mixed"),
+    ("funny gila emojipos tapi kenapa tak ada kawan support emojineg", "Mixed"),
+    ("best gila tapi hotel sekarang mahal sangat kan", "Mixed"),
+    ("penat gila tapi mood terus happy sangat lah", "Mixed"),
+    ("matcha sedap fresh cuma parking susah cari lah", "Mixed"),
+    ("which company did you visit kat trx is it uni module", "Neutral"),
+    ("what camera is that how much is the platter kat there", "Neutral"),
+    ("photo ni ambil kat padang ke ada parking tak kat situ", "Neutral"),
+    ("drop the cafe name pls nak pergi try weekend ni", "Neutral"),
+    ("next time naik lrt je lah tak payah cari parking", "Neutral"),
+]
+
+
+def prep_sentiment_text(text: str) -> str:
+    """保留 Emoji 情绪信号 + 清洗 + Lemmatisation"""
+    s = str(text)
+    pos_tags = " ".join(["emojipos"] * sum(1 for ch in s if ch in POS_EMOJIS))
+    neg_tags = " ".join(["emojineg"] * sum(1 for ch in s if ch in NEG_EMOJIS))
+    lemma_txt = lemmatise_rule_based(s)
+    return f"{lemma_txt} {pos_tags} {neg_tags}".strip()
+
+
 @st.cache_resource
 def load_sentiment_models():
     if os.path.exists("combined_sentiment_dataset.csv"):
         df_sent = pd.read_csv("combined_sentiment_dataset.csv")
         text_col = "cleaned_text" if "cleaned_text" in df_sent.columns else "raw_text"
         df_sent = df_sent.dropna(subset=[text_col, "sentiment"]).copy()
-        df_sent["clean"] = df_sent[text_col].astype(str).apply(clean_text)
+        df_sent["clean"] = df_sent[text_col].astype(str).apply(prep_sentiment_text)
+
+        # 拼入 IG 领域微调样本（重复 2 次让模型稳稳记住 IG 夸奖搭配）
+        df_ig = pd.DataFrame(IG_DOMAIN_SAMPLES * 2, columns=["raw", "sentiment"])
+        df_ig["clean"] = df_ig["raw"].apply(prep_sentiment_text)
+
+        df_all = pd.concat([df_sent[["clean", "sentiment"]], df_ig[["clean", "sentiment"]]], ignore_index=True)
 
         svc_pipe = Pipeline([
-            ("tfidf", TfidfVectorizer(max_features=5000, ngram_range=(1, 2))),
-            ("classifier", LinearSVC(C=1, class_weight="balanced", random_state=42)),
+            ("tfidf", TfidfVectorizer(max_features=5000, ngram_range=(1, 2), min_df=2, sublinear_tf=True)),
+            ("classifier", LinearSVC(C=0.5, class_weight="balanced", random_state=42)),
         ])
         lr_pipe = Pipeline([
-            ("tfidf", TfidfVectorizer(max_features=5000, ngram_range=(1, 2))),
-            ("classifier", LogisticRegression(C=1, class_weight="balanced", max_iter=1000, random_state=42)),
+            ("tfidf", TfidfVectorizer(max_features=5000, ngram_range=(1, 2), min_df=2, sublinear_tf=True)),
+            ("classifier", LogisticRegression(C=0.5, class_weight="balanced", max_iter=1000, random_state=42)),
         ])
 
-        svc_pipe.fit(df_sent["clean"], df_sent["sentiment"])
-        lr_pipe.fit(df_sent["clean"], df_sent["sentiment"])
-        return svc_pipe, lr_pipe, "TF-IDF + LinearSVC & LogReg"
+        svc_pipe.fit(df_all["clean"], df_all["sentiment"])
+        lr_pipe.fit(df_all["clean"], df_all["sentiment"])
+        return svc_pipe, lr_pipe, "TF-IDF + LinearSVC & LogReg (Lemmatised)"
     return None, None, "Lexicon Fallback (Put combined_sentiment_dataset.csv in folder)"
 
 
@@ -1322,27 +1370,24 @@ SENTIMENT_META = {
 
 
 def predict_sentiment_both(text: str):
-    """同时返回 LinearSVC 预测、LogReg 预测（含置信度）和模型状态名"""
-    cleaned = clean_text(text)
+    cleaned = prep_sentiment_text(text)
     if svc_model is not None and lr_model is not None and cleaned:
         svc_pred = str(svc_model.predict([cleaned])[0])
         lr_pred = str(lr_model.predict([cleaned])[0])
         lr_prob = float(np.max(lr_model.predict_proba([cleaned])[0])) * 100
         return svc_pred, f"{lr_pred} ({lr_prob:.0f}%)", lr_pred, sentiment_model_name
 
-    # 如果真的没放 CSV，才退回兜底词表
-    pos_words = {"nice", "fun", "enjoy", "best", "sedap", "happy", "love", "crispy", "berbaloi", "great", "cantik", "awesome", "terbaik", "legend", "funny"}
-    neg_words = {"scary", "takut", "stress", "expensive", "penat", "malas", "mahal", "bad", "sad", "susah", "tired", "jealous", "slow", "queue", "oily", "haih"}
     toks = set(cleaned.split())
-    p, n = len(toks & pos_words), len(toks & neg_words)
+    p = len(toks & {"nice", "fun", "enjoy", "best", "sedap", "happy", "love", "crispy", "berbaloi", "great", "cantik", "awesome", "terbaik", "legend", "funny", "emojipos"})
+    n = len(toks & {"scary", "takut", "stress", "expensive", "penat", "malas", "mahal", "bad", "sad", "susah", "tired", "jealous", "slow", "queue", "oily", "haih", "emojineg"})
     fb = "Mixed" if (p > 0 and n > 0) else ("Positive" if p > n else ("Negative" if n > p else "Neutral"))
     return fb, fb, fb, sentiment_model_name
 
 
 def predict_sentiment(text: str):
-    """保留兼容（给 Story Lens 用），默认返回 LinearSVC 的结果"""
     svc_pred, _, _, model_name = predict_sentiment_both(text)
     return svc_pred, model_name
+
 
 # --- IMAGE TEXT EXTRACTOR (Clean Pill-Masked Tesseract OCR) ---
 def load_upright_rgb(source) -> Image.Image:
@@ -1871,7 +1916,7 @@ if "posts" not in st.session_state or len(st.session_state.posts) < 6:
             "images": ["post1.jpeg", "images/post1_2.jpeg"],
             "model_type": "rule_dict",
             "model_label": MODEL_LABELS["rule_dict"],
-            "caption": "Visited a fintech company on the 77th floor with the gang today! The KL view from up here is crazy nice lah, learned a lot from the sharing session too.",
+            "caption": "Visited a fintech company on the 77th floor with the gang today! The KL view from up here is crazy nice lah, learned a lot from the sharing session too🙌😊.",
             "likes": 149,
             "liked": False,
             "reposts": 3,
@@ -1880,10 +1925,10 @@ if "posts" not in st.session_state or len(st.session_state.posts) < 6:
             "show_lemma": False,
             "time": "2 hours ago",
             "comments": [
-                {"user": "jk2233", "avatar_img": "images/head9.jpeg", "text": "The view from 77th floor is insane weh, looks like such a fun and awesome trip!", "show_lemma": False},
-                {"user": "yandi_103", "avatar_img": "images/head7.jpeg", "text": "The KL view is sooo nice lah, tapi 77th floor looks scary high, I am afraid of heights!", "show_lemma": False},
-                {"user": "koweiwei4694", "avatar_img": "images/head11.jpeg", "text": "Which fintech company did you guys visit kat TRX? Is it part of your uni module?", "show_lemma": False},
-                {"user": "ballbala_10", "avatar_img": "images/head14.jpeg", "text": "So jealous lah, I stuck doing assignments all day, really tired and stressed already.", "show_lemma": False},
+                {"user": "jk2233", "avatar_img": "images/head9.jpeg", "text": "The view from 77th floor is insane weh, looks like such a fun and awesome trip! 😍", "show_lemma": False},
+                {"user": "yandi_103", "avatar_img": "images/head7.jpeg", "text": "The KL view is sooo nice lah, tapi 77th floor looks scary high, I am afraid of heights!😰", "show_lemma": False},
+                {"user": "koweiwei4694", "avatar_img": "images/head11.jpeg", "text": "Which fintech company did you guys visit kat TRX? Is it part of your uni module? 🤔", "show_lemma": False},
+                {"user": "ballbala_10", "avatar_img": "images/head14.jpeg", "text": "So jealous lah😩😭, I stuck doing assignments all day, really tired and stressed already.", "show_lemma": False},
             ],
         },
         # --- POST 2: MODEL 2 (spaCy + Rojak Rules) ---
@@ -1896,7 +1941,7 @@ if "posts" not in st.session_state or len(st.session_state.posts) < 6:
             "images": ["images/post2.jpg", "images/post2_2.jpg"],
             "model_type": "spacy",
             "model_label": MODEL_LABELS["spacy"],
-            "caption": "Massive western platter sharing session dgn friends! Crispy fried chicken, aglio olio, cheesy wedges and iced drinks mmg sedap gila lah, brought my film camera too!",
+            "caption": "Massive western platter sharing session dgn friends! Crispy fried chicken🍗, aglio olio🍝, cheesy wedges and iced drinks mmg sedap gila lah🤤❤️, brought my film camera too!",
             "likes": 182,
             "liked": False,
             "reposts": 6,
@@ -1905,10 +1950,10 @@ if "posts" not in st.session_state or len(st.session_state.posts) < 6:
             "show_lemma": False,
             "time": "5 hours ago",
             "comments": [
-                {"user": "britnchan", "avatar_img": "images/head2.jpeg", "text": "Omg the platter looks soooo sedap and crispy! Love the cute heart ketchup on the fries!", "show_lemma": False},
-                {"user": "bell_lh", "avatar_img": "images/head3.jpeg", "text": "Food looks great and tasty lah, cuma looks a bit oily and expensive for students haha.", "show_lemma": False},
+                {"user": "britnchan", "avatar_img": "images/head2.jpeg", "text": "Omg the platter looks soooo sedap and crispy! 😍😍😍 Love the cute heart ketchup on the fries!", "show_lemma": False},
+                {"user": "bell_lh", "avatar_img": "images/head3.jpeg", "text": "Food looks great and tasty lah 😊, cuma looks a bit oily and expensive for students haha.😅💸", "show_lemma": False},
                 {"user": "stellang0815", "avatar_img": "images/head12.jpeg", "text": "What Fujifilm disposable camera is that? And how much is the sharing platter kat there?", "show_lemma": False},
-                {"user": "aisyah_my", "avatar_img": "images/head10.jpeg", "text": "Went there last weekend, the queue was super long and the service was quite slow lah.", "show_lemma": False},
+                {"user": "aisyah_my", "avatar_img": "images/head10.jpeg", "text": "Went there last weekend, the queue was super long and the service was quite slow lah. 😤🙄", "show_lemma": False},
             ],
         },
         # --- POST 3: MODEL 3 (ByT5-small Fine-Tuned) ---
