@@ -401,20 +401,38 @@ div[class*="st-key-story_share_"] button {
     opacity: 0.85;
 }
 
+/* Action Bar Icons & Numbers 统一水平对齐 */
 div[class*="st-key-liked_"] button,
-div[class*="st-key-unliked_"] button {
-    height: 30px !important;
+div[class*="st-key-unliked_"] button,
+div[class*="st-key-cm_btn_"] button,
+div[class*="st-key-repost_"] button,
+div[class*="st-key-share_"] button,
+div[class*="st-key-saved_"] button,
+div[class*="st-key-unsaved_"] button {
+    height: 32px !important;
+    min-height: 32px !important;
+    display: inline-flex !important;
+    align-items: center !important;
+    justify-content: flex-start !important;
+    line-height: 1 !important;
+    padding: 0 2px !important;
+}
+div[class*="st-key-liked_"] button p,
+div[class*="st-key-unliked_"] button p,
+div[class*="st-key-cm_btn_"] button p,
+div[class*="st-key-repost_"] button p,
+div[class*="st-key-share_"] button p {
+    margin: 0 !important;
+    line-height: 1 !important;
     display: inline-flex !important;
     align-items: center !important;
 }
-div[class*="st-key-liked_"] button::before,
-div[class*="st-key-story_liked_"] button::before {
-    content: "";
-    display: inline-block;
-    width: 22px;
-    height: 22px;
-    flex-shrink: 0;
-    background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='%23FF3040'%3E%3Cpath d='M12 21.35l-1.45-1.32C5.4 15.36 2 12.28 2 8.5 2 5.42 4.42 3 7.5 3c1.74 0 3.41.81 4.5 2.09C13.09 3.81 14.76 3 16.5 3 19.58 3 22 5.42 22 8.5c0 3.78-3.4 6.86-8.55 11.54L12 21.35z'/%3E%3C/svg%3E") center/contain no-repeat;
+div.stButton > button span[data-testid="stIconMaterial"] {
+    font-size: 22px !important;
+    font-weight: 300 !important;
+    line-height: 1 !important;
+    display: inline-flex !important;
+    align-items: center !important;
 }
 
 .ig-media-wrap {
@@ -1015,14 +1033,38 @@ div[class*="st-key-story_next_"] button:hover {
     color: #000000 !important;
 }
 
-/* Action Bar Icons */
+/* Action Bar Icons & Numbers 统一水平对齐 */
+div[class*="st-key-liked_"] button,
+div[class*="st-key-unliked_"] button,
+div[class*="st-key-cm_btn_"] button,
+div[class*="st-key-repost_"] button,
+div[class*="st-key-share_"] button,
+div[class*="st-key-saved_"] button,
+div[class*="st-key-unsaved_"] button {
+    height: 32px !important;
+    min-height: 32px !important;
+    display: inline-flex !important;
+    align-items: center !important;
+    justify-content: flex-start !important;
+    line-height: 1 !important;
+    padding: 0 2px !important;
+}
+div[class*="st-key-liked_"] button p,
+div[class*="st-key-unliked_"] button p,
+div[class*="st-key-cm_btn_"] button p,
+div[class*="st-key-repost_"] button p,
+div[class*="st-key-share_"] button p {
+    margin: 0 !important;
+    line-height: 1 !important;
+    display: inline-flex !important;
+    align-items: center !important;
+}
 div.stButton > button span[data-testid="stIconMaterial"] {
     font-size: 22px !important;
     font-weight: 300 !important;
-}
-div[class*="st-key-saved_"] button span[data-testid="stIconMaterial"] {
-    color: #000000 !important;
-    font-variation-settings: 'FILL' 1 !important;
+    line-height: 1 !important;
+    display: inline-flex !important;
+    align-items: center !important;
 }
 
 /* Timestamp + Lemmatise Inline Link */
@@ -3361,6 +3403,7 @@ else:
                         if st.button("View", key=f"prof_open_{p['id']}", use_container_width=True):
                             open_profile_post_dialog(p["id"])
 
+        st.markdown('<div style="height: 85px;"></div>', unsafe_allow_html=True)
     # --- INSTAGRAM BOTTOM NAVIGATION BAR ---
     with st.container(key="ig_bottom_nav"):
         b1, b2, b3, b4, b5 = st.columns(5, gap="small")
