@@ -1072,6 +1072,7 @@ div.st-key-ig_bottom_nav {
     margin: 0 !important;
     z-index: 9999 !important;
     box-shadow: 0 -4px 16px rgba(0, 0, 0, 0.06) !important;
+    transform: translateX(-50%);
 }
 div.st-key-ig_bottom_nav div[data-testid="stHorizontalBlock"] {
     display: flex !important;
@@ -2006,7 +2007,7 @@ def inject_interactive_js():
                 }
             };
             syncBottomNav();
-            setTimeout(syncBottomNav, 120);
+            const navTimer = setInterval(syncBottomNav, 200);
             window.parent.addEventListener("resize", syncBottomNav);
 
             doc.__igCleanup = () => {
@@ -2501,8 +2502,6 @@ if st.session_state.active_tab == "story":
     if story["id"] != 0:
         st.session_state.seen_stories.add(story["id"])
 
-    st.markdown('<div class="story-progress-bg"><div class="story-progress-fill"></div></div>', unsafe_allow_html=True)
-
     sh1, sh_prev, sh_next, sh_more, sh_close = st.columns([3.5, 0.5, 0.5, 0.9, 0.7])
     with sh1:
         s_avatar = render_avatar_html(story.get("avatar_img", ""), story["initials"], css_class="post-avatar")
@@ -2553,6 +2552,8 @@ if st.session_state.active_tab == "story":
                 st.session_state.story_scan_result = None
 
     valid_story_img = resolve_image_path(story.get("image"))
+    if not (story["is_you"] and not valid_story_img):
+        st.markdown('<div class="story-progress-bg"><div class="story-progress-fill"></div></div>', unsafe_allow_html=True)
 
     with sh_more:
         with st.popover("⋯", use_container_width=True):
@@ -2573,13 +2574,15 @@ if st.session_state.active_tab == "story":
                         valid_story_img, model_type=story_model, min_conf=min_conf, upscale=upscale
                     )
                     if overlays:
-                        s_label, _ = predict_sentiment(full_text)
+                        s_label, s_model = predict_sentiment(full_text)
+                        short_sm = "LinearSVC" if "LinearSVC" in s_model else "Lexicon"
                         st.session_state.story_scan_result = {
                             "story_id": story["id"],
                             "overlays": overlays,
                             "engine": engine,
                             "model_label": MODEL_LABELS[story_model],
                             "sentiment": s_label,
+                            "sent_model": short_sm,
                         }
                     else:
                         st.session_state.story_scan_result = {
@@ -2641,6 +2644,7 @@ if st.session_state.active_tab == "story":
                 f'{html.escape(ov["lemma"])}</div>'
             )
         s_meta = SENTIMENT_META.get(res["sentiment"], SENTIMENT_META["Neutral"])
+        sm_tag = res.get("sent_model", "LinearSVC")
         ar_badge_html = (
             f'<div class="story-ar-badge">'
             f'✨ {res["model_label"]} · {s_meta["emoji"]} {res["sentiment"]}'
