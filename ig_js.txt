@@ -1,0 +1,164 @@
+<!DOCTYPE html>
+<html>
+<body>
+<script>
+(function () {
+  // 通知 Streamlit：这个组件已加载，高度设为 0
+  function send(type, data) {
+    window.parent.postMessage(Object.assign({ isStreamlitMessage: true, type: type }, data), "*");
+  }
+  send("streamlit:componentReady", { apiVersion: 1 });
+  send("streamlit:setFrameHeight", { height: 0 });
+
+  let doc, win;
+  function badge(text, ok) {
+    try {
+      const b = doc.createElement("div");
+      b.textContent = text;
+      b.style.cssText = "position:fixed;right:12px;bottom:12px;z-index:2147483647;padding:6px 12px;border-radius:14px;font:600 12px sans-serif;color:#fff;background:" + (ok ? "#137333" : "#C5221F");
+      doc.body.appendChild(b);
+      setTimeout(() => b.remove(), ok ? 2500 : 15000);
+    } catch (e) {}
+  }
+
+  try {
+    doc = window.parent.document;
+    win = window.parent;
+
+    let popup = doc.getElementById("ig-sentiment-popup");
+    if (!popup) {
+      popup = doc.createElement("div");
+      popup.id = "ig-sentiment-popup";
+      popup.style.cssText = "position:fixed;z-index:99999999;display:none;min-width:195px;max-width:265px;background:#fff;border:1px solid #DBDBDB;border-radius:14px;box-shadow:0 10px 28px rgba(0,0,0,0.18);padding:10px 13px;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,sans-serif;pointer-events:auto;";
+      doc.body.appendChild(popup);
+    }
+    if (doc.__igCleanup) doc.__igCleanup();
+
+    const getEl = (e) => e.target && e.target.nodeType === 1 ? e.target : (e.target ? e.target.parentElement : null);
+
+    const onContextMenu = function (e) {
+      const el = getEl(e);
+      const target = el ? el.closest(".sentiment-target") : null;
+      if (!target) { popup.style.display = "none"; return; }
+      e.preventDefault(); e.stopPropagation();
+      if (!doc.body.contains(popup)) doc.body.appendChild(popup);
+
+      const g = (k, d) => target.getAttribute(k) || d;
+      const label = g("data-sentiment", "Neutral"), emoji = g("data-emoji", "😐");
+      const bg = g("data-bg", "#F1F3F4"), color = g("data-color", "#3C4043"), bdr = g("data-border", "#DADCE0");
+      const lrDisp = g("data-lr-display", label), lrEmoji = g("data-lr-emoji", emoji);
+      const lrBg = g("data-lr-bg", bg), lrColor = g("data-lr-color", color), lrBdr = g("data-lr-border", bdr);
+      const model = g("data-model", "TF-IDF + LinearSVC & LogReg");
+
+      popup.innerHTML =
+        '<div style="font-size:10px;font-weight:700;text-transform:uppercase;letter-spacing:0.6px;color:#8E8E8E;margin-bottom:7px;">Sentiment Analysis</div>' +
+        '<div style="display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:6px;">' +
+          '<span style="font-size:11px;font-weight:600;color:#555;">LinearSVC</span>' +
+          '<span style="display:inline-flex;align-items:center;gap:5px;background:' + bg + ';color:' + color + ';border:1px solid ' + bdr + ';border-radius:20px;padding:3px 10px;font-size:12.5px;font-weight:700;"><span>' + emoji + '</span><span>' + label + '</span></span>' +
+        '</div>' +
+        '<div style="display:flex;align-items:center;justify-content:space-between;gap:8px;">' +
+          '<span style="font-size:11px;font-weight:600;color:#555;">LogReg</span>' +
+          '<span style="display:inline-flex;align-items:center;gap:5px;background:' + lrBg + ';color:' + lrColor + ';border:1px solid ' + lrBdr + ';border-radius:20px;padding:3px 10px;font-size:12.5px;font-weight:700;"><span>' + lrEmoji + '</span><span>' + lrDisp + '</span></span>' +
+        '</div>' +
+        '<div style="font-size:9.5px;color:#8E8E8E;margin-top:7px;border-top:1px solid #F0F0F0;padding-top:5px;">Backend: <b style="color:#555;">' + model + '</b></div>';
+
+      popup.style.display = "block";
+      const rect = popup.getBoundingClientRect();
+      let left = e.clientX, top = e.clientY;
+      if (left + rect.width > win.innerWidth - 12) left = win.innerWidth - rect.width - 12;
+      if (top + rect.height > win.innerHeight - 12) top = win.innerHeight - rect.height - 12;
+      popup.style.left = Math.max(8, left) + "px";
+      popup.style.top = Math.max(8, top) + "px";
+    };
+
+    const hidePopup = () => { popup.style.display = "none"; };
+    const onKeyDown = (e) => { if (e.key === "Escape") popup.style.display = "none"; };
+
+    let startX = 0, pressTime = 0;
+    const pauseStory = (e) => {
+      const el = getEl(e);
+      if (el && el.closest(".story-tall-frame")) {
+        startX = e.clientX; pressTime = Date.now();
+        const bar = doc.querySelector(".story-progress-fill");
+        const pill = doc.querySelector(".story-pause-pill");
+        if (bar) bar.style.animationPlayState = "paused";
+        if (pill) pill.style.display = "block";
+      }
+    };
+    const resumeStory = (e) => {
+      const el = getEl(e);
+      const frame = el ? el.closest(".story-tall-frame") : null;
+      const bar = doc.querySelector(".story-progress-fill");
+      const pill = doc.querySelector(".story-pause-pill");
+      if (bar) bar.style.animationPlayState = "running";
+      if (pill) pill.style.display = "none";
+      if (frame) {
+        const dx = e.clientX - startX, heldMs = Date.now() - pressTime;
+        const nextBtn = doc.querySelector('div[class*="st-key-story_next_"] button');
+        const prevBtn = doc.querySelector('div[class*="st-key-story_prev_"] button');
+        if (dx < -30 && nextBtn) nextBtn.click();
+        else if (dx > 30 && prevBtn) prevBtn.click();
+        else if (heldMs < 240) {
+          const rect = frame.getBoundingClientRect();
+          const relX = e.clientX - rect.left;
+          if (relX > rect.width * 0.65 && nextBtn) nextBtn.click();
+          else if (relX < rect.width * 0.35 && prevBtn) prevBtn.click();
+        }
+      }
+    };
+    const onAnimEnd = (e) => {
+      if (doc.querySelector('div[data-testid="stDialog"]')) return;
+      if (e.target && e.target.classList && e.target.classList.contains("story-progress-fill")) {
+        const nextBtn = doc.querySelector('div[class*="st-key-story_next_"] button');
+        if (nextBtn) nextBtn.click();
+      }
+    };
+
+    const onDblClick = (e) => {
+      const el = getEl(e);
+      const wrap = el ? el.closest(".ig-media-wrap") : null;
+      if (!wrap) return;
+      const heart = wrap.querySelector(".dbltap-heart");
+      if (heart) {
+        heart.classList.remove("pop");
+        void heart.offsetWidth;
+        heart.classList.add("pop");
+      }
+      const pid = wrap.getAttribute("data-pid");
+      if (pid) {
+        const unlikedBtn = doc.querySelector(".st-key-unliked_" + pid + " button");
+        if (unlikedBtn) setTimeout(() => unlikedBtn.click(), 420);
+      }
+    };
+
+    doc.addEventListener("contextmenu", onContextMenu, true);
+    doc.addEventListener("click", hidePopup, true);
+    doc.addEventListener("keydown", onKeyDown, true);
+    doc.addEventListener("scroll", hidePopup, true);
+    doc.addEventListener("pointerdown", pauseStory, true);
+    doc.addEventListener("pointerup", resumeStory, true);
+    doc.addEventListener("pointercancel", resumeStory, true);
+    doc.addEventListener("animationend", onAnimEnd, true);
+    doc.addEventListener("dblclick", onDblClick, true);
+
+    doc.__igCleanup = () => {
+      doc.removeEventListener("contextmenu", onContextMenu, true);
+      doc.removeEventListener("click", hidePopup, true);
+      doc.removeEventListener("keydown", onKeyDown, true);
+      doc.removeEventListener("scroll", hidePopup, true);
+      doc.removeEventListener("pointerdown", pauseStory, true);
+      doc.removeEventListener("pointerup", resumeStory, true);
+      doc.removeEventListener("pointercancel", resumeStory, true);
+      doc.removeEventListener("animationend", onAnimEnd, true);
+      doc.removeEventListener("dblclick", onDblClick, true);
+    };
+
+    if (!doc.__igBadgeShown) { doc.__igBadgeShown = true; badge("✅ IG JS ready", true); }
+  } catch (err) {
+    if (doc) badge("❌ IG JS error: " + err.message, false);
+    else console.error("IG JS error:", err);
+  }
+})();
+</script>
+</body>
+</html>
