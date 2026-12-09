@@ -1241,11 +1241,7 @@ def lemmatise_spacy(text: str) -> str:
 @st.cache_resource(show_spinner=False)
 def load_byt5_model(model_path: str = BYT5_MODEL_PATH):
     if not BYT5_AVAILABLE:
-        return None, None, None
-    # Load if local folder exists OR if user specified a Hugging Face repo ("user/repo")
-    is_local = os.path.isdir(model_path)
-    is_hf_repo = ("/" in model_path) and not os.path.exists(model_path)
-    if not is_local and not is_hf_repo:
+        st.warning("ByT5 missing packages: please install torch, transformers, sentencepiece.")
         return None, None, None
     try:
         device = "cuda" if torch.cuda.is_available() else "cpu"
@@ -1253,9 +1249,9 @@ def load_byt5_model(model_path: str = BYT5_MODEL_PATH):
         mdl = AutoModelForSeq2SeqLM.from_pretrained(model_path).to(device)
         mdl.eval()
         return tok, mdl, device
-    except Exception:
+    except Exception as e:
+        st.warning(f"ByT5 load failed: {type(e).__name__}: {e}")
         return None, None, None
-
 
 byt5_tokenizer, byt5_model, byt5_device = load_byt5_model()
 
