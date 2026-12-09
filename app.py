@@ -1784,7 +1784,7 @@ def inject_story_avatar_css(stories, seen_ids):
     for s in stories:
         if s["id"] == 0:
             has_own_story = bool(s.get("image"))
-            is_grey = not has_own_story
+            is_grey = (not has_own_story) or (0 in seen_ids)
         else:
             has_own_story = False
             is_grey = s["id"] in seen_ids
@@ -1822,9 +1822,11 @@ def inject_story_avatar_css(stories, seen_ids):
 def get_post_avatar_class(username: str) -> str:
     if username == CURRENT_USER:
         own_story = next((s for s in st.session_state.stories if s.get("is_you")), None)
-        if own_story and own_story.get("image"):
-            return "post-avatar"
-        return "post-avatar no-ring"
+        if not own_story or not own_story.get("image"):
+            return "post-avatar no-ring"
+        if 0 in st.session_state.seen_stories:
+            return "post-avatar grey-ring"
+        return "post-avatar"
 
     story = next(
         (s for s in st.session_state.stories if not s.get("is_you") and s["name"] == username),
@@ -2691,8 +2693,8 @@ if st.session_state.active_tab == "story":
     )
     story = stories_list[cur_idx]
 
-    if story["id"] != 0:
-        st.session_state.seen_stories.add(story["id"])
+    if story["id"] != 0 or story.get("image"):
+       st.session_state.seen_stories.add(story["id"])
 
     sh1, sh_prev, sh_next, sh_more, sh_close = st.columns([3.5, 0.5, 0.5, 0.9, 0.7])
     with sh1:
@@ -2741,6 +2743,7 @@ if st.session_state.active_tab == "story":
                 story["image"] = f"data:{mime};base64,{b64}"
                 story["time"] = "Just now"
                 story["uploaded_sig"] = sig
+                st.session_state.seen_stories.discard(0)
                 st.session_state.story_scan_result = None
 
     valid_story_img = resolve_image_path(story.get("image"))
@@ -2812,6 +2815,7 @@ if st.session_state.active_tab == "story":
                     story["time"] = "Upload"
                     story.pop("uploaded_sig", None)
                     st.session_state.story_scan_result = None
+                    st.session_state.seen_stories.discard(0)
                     st.rerun()
 
     with sh_close:
