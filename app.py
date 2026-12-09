@@ -1819,6 +1819,11 @@ def render_post_media(image_paths, pid=None):
 # ==============================================================================
 # 2.6 JS INJECTORS (Right-Click Sentiment + Story Hold-to-Pause + Swipe/Auto-Next)
 # ==============================================================================
+_IG_JS_DIR = os.path.join(os.path.dirname(os.path.abspath(__file__)), "ig_js")
+_ig_js_component = components.declare_component("ig_js_bridge", path=_IG_JS_DIR)
+
+def inject_interactive_js():
+    _ig_js_component(key="ig_js_bridge")
 
 def sentiment_attrs(text: str) -> str:
     svc_label, lr_display, lr_label, model_name = predict_sentiment_both(text)
