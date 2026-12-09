@@ -325,6 +325,7 @@ div[data-testid="stFileUploaderDropzone"] button {
     user-select: none;
     -webkit-user-select: none;
     cursor: pointer;
+    touch-action: pan-y;
 }
 .story-media-wrap {
     position: relative;
@@ -587,6 +588,9 @@ div[class*="st-key-story_liked_"] button::before {
     margin-right: 10px;
     overflow: hidden;
 }
+.post-avatar.grey-ring {
+    background: linear-gradient(#D8D8D8, #D8D8D8) !important;
+}
 .post-avatar img {
     width: 100%;
     height: 100%;
@@ -613,6 +617,7 @@ div[class*="st-key-story_liked_"] button::before {
     padding: 2px 8px;
     white-space: nowrap;
 }
+
 .model-pill-byt5 {
     font-size: 10px;
     font-weight: 600;
@@ -1018,13 +1023,30 @@ div.st-key-ig_bottom_nav {
     transform: translateX(-50%) !important;
     width: 100% !important;
     max-width: 430px !important;
+    box-sizing: border-box !important;
     background-color: #FFFFFF !important;
     border-top: 1px solid #DBDBDB !important;
     border-left: 1px solid #DBDBDB !important;
     border-right: 1px solid #DBDBDB !important;
-    padding: 6px 14px 10px 14px !important;
+    padding: 8px 10px 10px 10px !important;
+    margin: 0 !important;
     z-index: 9999 !important;
     box-shadow: 0 -4px 16px rgba(0, 0, 0, 0.06) !important;
+}
+div.st-key-ig_bottom_nav div[data-testid="stHorizontalBlock"] {
+    display: flex !important;
+    flex-direction: row !important;
+    justify-content: space-around !important;
+    align-items: center !important;
+    gap: 0 !important;
+    width: 100% !important;
+}
+div.st-key-ig_bottom_nav div[data-testid="stColumn"] {
+    flex: 1 1 0 !important;
+    min-width: 0 !important;
+    display: flex !important;
+    justify-content: center !important;
+    align-items: center !important;
 }
 div[class*="st-key-nav_"] button {
     width: 100% !important;
@@ -1369,6 +1391,12 @@ IG_DOMAIN_SAMPLES = [
     ("photo ni ambil kat padang ke ada parking tak kat situ", "Neutral"),
     ("drop the cafe name pls nak pergi try weekend ni", "Neutral"),
     ("next time naik lrt je lah tak payah cari parking", "Neutral"),
+    ("happy gila badan fit strong tapi angkat heavy weights penat susah tiring mixed feelings", "Mixed"),
+    ("harga sewa mahal sikit tapi ok lah sebab include utilities cleaning service", "Mixed"),
+    ("tergelincir jatuh lutut tercedera kaki terseliuh sakit gila mood down ubat painkiller emojineg", "Negative"),
+    ("lift waktu pagi selalu jammed tunggu lama sangat stress pergi kelas emojineg", "Negative"),
+    ("pv15 setapak room for rent bilik available student wifi included cleaning service utilities bus stop dm viewing", "Neutral"),
+    ("hi master room medium room available monthly rental berapa ada parking lot deposit berapa bulan", "Neutral"),
 ]
 
 
@@ -1458,6 +1486,7 @@ def find_caption_boxes(pil_img: Image.Image, max_side=640):
     masks = {
         "light": mn > 220,
         "dark":  mx < 55,
+        "color": (sat > 55) & (bright > 70) & (bright < 235),
     }
     boxes = []
     for kind, m in masks.items():
@@ -1515,12 +1544,13 @@ def ocr_crop(crop: Image.Image, kind: str) -> str:
         pill_mask = ndi.binary_fill_holes(ndi.binary_closing(shell, structure=np.ones((5, 5))))[2:-2, 2:-2]
         cleaned_arr = np.where(pill_mask, arr, 0).astype(np.uint8)
         g = ImageOps.invert(ImageOps.autocontrast(Image.fromarray(cleaned_arr)))
-    else:
+    else kind == "light":
         shell = np.pad(arr > 205, 2, mode="constant", constant_values=False)
         pill_mask = ndi.binary_fill_holes(ndi.binary_closing(shell, structure=np.ones((5, 5))))[2:-2, 2:-2]
         cleaned_arr = np.where(pill_mask, arr, 255).astype(np.uint8)
         g = ImageOps.autocontrast(Image.fromarray(cleaned_arr))
-
+    else:
+        g = ImageOps.autocontrast(g_raw)
     best_txt, best_score = "", -1.0
     for sc in (2.5, 3.5):
         gg = g.resize((max(1, int(g.width * sc)), max(1, int(g.height * sc))), Image.Resampling.BICUBIC)
@@ -1591,7 +1621,21 @@ def extract_ar_boxes_from_image(img_source, model_type="spacy", min_conf=50, ups
             texts.append(raw)
         if overlays:
             return overlays, " ".join(texts), "Tesseract (caption-box mode)", None
-        return [], "", "Tesseract", "No caption box found. This scanner reads text inside a white/black caption pill."
+
+        fallback_raw = pytesseract.image_to_string(
+            ImageOps.autocontrast(ImageOps.grayscale(img)),
+            config="--oem 3 --psm 6",
+        )
+        cleaned_fb = _clean_ocr_text(fallback_raw)
+        if len(cleaned_fb) >= 2:
+            lemma_fb = lemmatise_by_model(cleaned_fb, model_type)
+            return [{
+                "left": 6, "top": 72, "width": 88, "height": 16,
+                "font_px": 13, "kind": "dark",
+                "orig": cleaned_fb, "lemma": lemma_fb,
+            }], cleaned_fb, "Tesseract (full-image fallback)", None
+
+        return [], "", "Tesseract", "No readable text found in image."
     except Exception as e:
         return [], "", "OCR Error", f"{type(e).__name__}: {e}"
 
@@ -1627,6 +1671,14 @@ def render_avatar_html(avatar_path: str, fallback_initials: str, css_class: str 
         return f'<div class="{css_class}"><img src="{uri}" alt="{fallback_initials}"/></div>'
     return f'<div class="{css_class}">{html.escape(fallback_initials)}</div>'
 
+def get_post_avatar_class(username: str) -> str:
+    story = next(
+        (s for s in st.session_state.stories if not s.get("is_you") and s["name"] == username),
+        None,
+    )
+    if story is None or story["id"] in st.session_state.seen_stories:
+        return "post-avatar grey-ring"
+    return "post-avatar"
 
 def inject_story_avatar_css(stories, seen_ids):
     rules = []
@@ -1823,9 +1875,9 @@ def inject_interactive_js():
                     const nextBtn = doc.querySelector('div[class*="st-key-story_next_"] button');
                     const prevBtn = doc.querySelector('div[class*="st-key-story_prev_"] button');
 
-                    if (dx < -45 && nextBtn) {
+                    if (dx < -30 && nextBtn) {
                         nextBtn.click();
-                    } else if (dx > 45 && prevBtn) {
+                    } else if (dx > 30 && prevBtn) {
                         prevBtn.click();
                     } else if (heldMs < 240) {
                         const rect = frame.getBoundingClientRect();
@@ -1953,8 +2005,8 @@ if "stories" not in st.session_state or len(st.session_state.stories) < 7:
          "liked": False, "comments": [
              {"user": "jiemin_10", "avatar_img": "images/head1.jpeg", "text": "Nampak sedap gila weh, ajak la next time!", "show_lemma": False},
          ]},
-        {"id": 6, "name": "jk2233", "initials": "JK", "avatar_img": "images/head9.jpeg", "is_you": False, "time": "14h", "image": "images/story6.jpg",
-         "fallback_text": "Late night study kat library, penat tapi kena habiskan assignment arini!",
+        {"id": 6, "name": "yuen1379", "initials": "JK", "avatar_img": "images/head18.jpg", "is_you": False, "time": "14h", "image": "images/story6.jpg",
+         "fallback_text": "Bosn abg blum pulang",
          "liked": False, "comments": [
              {"user": "rouen_17", "avatar_img": "images/head4.jpeg", "text": "Fighting weh! Jangan lupa tidur cukup jugak.", "show_lemma": False},
          ]},
@@ -2247,8 +2299,12 @@ def open_profile_post_dialog(post_id: int):
     if not post:
         return
     st.markdown('<div class="sheet-handle"></div><div class="sheet-title">Post</div>', unsafe_allow_html=True)
-    pill_cls = "model-pill-byt5" if post["model_type"] == "byt5" else "model-pill"
-    p_avatar = render_avatar_html(post.get("avatar_img", ""), post["avatar"], css_class="post-avatar")
+    pill_cls = {
+    "rule_dict": "model-pill-rule",
+    "spacy": "model-pill-spacy",
+    "byt5": "model-pill-byt5",
+}.get(post["model_type"], "model-pill")
+    p_avatar = render_avatar_html(post.get("avatar_img", ""), post["avatar"], css_class=get_post_avatar_class(post["username"]),
     st.markdown(
         f'<div class="post-header">'
         f'<div class="post-user-info">{p_avatar}'
