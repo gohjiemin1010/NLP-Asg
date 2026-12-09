@@ -1901,7 +1901,6 @@ if "posts" not in st.session_state or len(st.session_state.posts) < 6:
                 {"user": "rouen_17", "avatar_img": "images/head4.jpeg", "text": "Book Prize?! Wah otak dia memang bukan calang-calang", "show_lemma": False},
                 {"user": "yandi_103", "avatar_img": "images/head7.jpeg", "text": "Haih, I wish I got the Book Prize too... study mati-mati pun tak dapat 😞", "show_lemma": False},
                 {"user": "jk2233", "avatar_img": "images/head9.jpeg", "text": "Kena frame gambar ni, memang legend!!", "show_lemma": False},
-            ],
                 {"user": "enqi_103", "avatar_img": "images/head15.jpg", "text": "Banana squad funny gila 😂 tapi kenapa I tak ada kawan macam ni nak support graduation I 😢", "show_lemma": False},
                 {"user": "wygan_313", "avatar_img": "images/head16.jpeg", "text": "Photo ni ambil kat padang ke? Ada parking tak kat situ?", "show_lemma": False},
             ],
