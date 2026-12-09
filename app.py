@@ -102,7 +102,7 @@ header {visibility: hidden;}
     border: 1px solid #DBDBDB;
     border-radius: 30px;
     box-shadow: 0 12px 35px rgba(0, 0, 0, 0.08);
-    padding: 12px 14px 16px 14px !important;
+    padding: 12px 14px 72px 14px !important;
     margin-top: 16px !important;
     margin-bottom: 24px !important;
 }
@@ -180,25 +180,27 @@ div.st-key-story_btn_0 button::after {
 
 .story-name {
     font-size: 11px !important;
+    line-height: 1.4 !important;
     color: #262626 !important;
     text-align: center !important;
     width: 100% !important;
-    margin-top: -10px !important;
+    margin-top: -4px !important;
     margin-bottom: 0px !important;
+    padding-bottom: 4px !important;
     overflow: hidden;
     text-overflow: ellipsis;
     white-space: nowrap;
 }
 .stories-divider {
     border-bottom: 1px solid #EFEFEF;
-    margin: 8px 0 10px 0;
+    margin: 6px 0 10px 0;
 }
 div.st-key-story_scroll_bar div[data-testid="stHorizontalBlock"] {
     flex-wrap: nowrap !important;
     overflow-x: auto !important;
     overflow-y: hidden !important;
     gap: 8px !important;
-    padding-bottom: 4px !important;
+    padding-bottom: 10px !important;
     scrollbar-width: none !important;
     -webkit-overflow-scrolling: touch !important;
 }
@@ -692,8 +694,8 @@ div[class*="st-key-story_liked_"] button::before {
 .prof-header-wrap {
     display: flex;
     align-items: center;
-    gap: 18px;
-    padding: 10px 4px 6px 4px;
+    gap: 28px;
+    padding: 10px 6px 8px 6px;
 }
 .prof-avatar-box {
     position: relative;
@@ -740,6 +742,7 @@ div[class*="st-key-story_liked_"] button::before {
 }
 .prof-stats-col {
     flex: 1;
+    padding-left: 6px;
 }
 .prof-display-name {
     font-size: 14px;
@@ -750,7 +753,8 @@ div[class*="st-key-story_liked_"] button::before {
 .prof-stats-row {
     display: flex;
     justify-content: space-between;
-    max-width: 225px;
+    max-width: 235px;
+    padding-right: 4px;
 }
 .prof-stat-num {
     font-size: 16px;
@@ -765,32 +769,20 @@ div[class*="st-key-story_liked_"] button::before {
 .prof-bio {
     font-size: 13px;
     color: #262626;
-    padding: 2px 4px 10px 4px;
-}
-div[class*="st-key-prof_btn_"] button {
-    background-color: #EFEFEF !important;
-    color: #000000 !important;
-    border-radius: 9px !important;
-    padding: 6px 10px !important;
-    font-size: 12.5px !important;
-    font-weight: 600 !important;
-    width: 100% !important;
-}
-div[class*="st-key-prof_btn_"] button:hover {
-    background-color: #E2E2E2 !important;
-    color: #000000 !important;
+    padding: 2px 6px 10px 6px;
 }
 .prof-highlights {
     display: flex;
-    gap: 16px;
-    padding: 12px 4px 10px 4px;
+    justify-content: space-between;
+    gap: 10px;
+    padding: 12px 10px 10px 10px;
     overflow-x: auto;
 }
 .prof-hl-item {
     display: flex;
     flex-direction: column;
     align-items: center;
-    width: 64px;
+    width: 68px;
     flex-shrink: 0;
 }
 .prof-hl-circle {
@@ -901,6 +893,34 @@ div[data-testid="stPopover"] > button:hover {
     color: #737373 !important;
 }
 
+/* Uniform Symmetrical Profile Action Row (Edit profile / Share profile / + Post) */
+div.st-key-prof_actions_row div[data-testid="stHorizontalBlock"] {
+    gap: 6px !important;
+}
+div.st-key-prof_actions_row button,
+div.st-key-prof_actions_row button[data-testid="stBaseButton-secondary"],
+div.st-key-prof_actions_row div[data-testid="stPopover"] > button {
+    background-color: #EFEFEF !important;
+    color: #000000 !important;
+    border: none !important;
+    border-radius: 8px !important;
+    height: 32px !important;
+    min-height: 32px !important;
+    padding: 0 8px !important;
+    font-size: 12px !important;
+    font-weight: 600 !important;
+    width: 100% !important;
+    display: flex !important;
+    align-items: center !important;
+    justify-content: center !important;
+}
+div.st-key-prof_actions_row button:hover,
+div.st-key-prof_actions_row button[data-testid="stBaseButton-secondary"]:hover,
+div.st-key-prof_actions_row div[data-testid="stPopover"] > button:hover {
+    background-color: #E2E2E2 !important;
+    color: #000000 !important;
+}
+
 /* Sleek Popover Menu Styling */
 div[data-testid="stPopoverBody"] {
     border-radius: 18px !important;
@@ -985,11 +1005,26 @@ div[class*="st-key-story_modal_send_"] button {
     padding: 6px 8px !important;
 }
 
-/* Bottom Navigation Bar */
+/* Bottom Navigation Bar (Fixed at Bottom) */
 .bottom-nav-line {
     border-top: 1px solid #DBDBDB;
     margin-top: 8px;
     padding-top: 8px;
+}
+div.st-key-ig_bottom_nav {
+    position: fixed !important;
+    bottom: 0 !important;
+    left: 50% !important;
+    transform: translateX(-50%) !important;
+    width: 100% !important;
+    max-width: 430px !important;
+    background-color: #FFFFFF !important;
+    border-top: 1px solid #DBDBDB !important;
+    border-left: 1px solid #DBDBDB !important;
+    border-right: 1px solid #DBDBDB !important;
+    padding: 6px 14px 10px 14px !important;
+    z-index: 9999 !important;
+    box-shadow: 0 -4px 16px rgba(0, 0, 0, 0.06) !important;
 }
 div[class*="st-key-nav_"] button {
     width: 100% !important;
@@ -2746,19 +2781,20 @@ else:
             unsafe_allow_html=True,
         )
 
-        pb1, pb2, pb3 = st.columns([2.2, 2.2, 1.5], gap="small")
-        with pb1:
-            with st.popover("Edit profile", use_container_width=True):
-                new_bio = st.text_input("Bio", value=st.session_state.profile_bio)
-                if st.button("Save Bio", key="save_bio_btn"):
-                    st.session_state.profile_bio = new_bio
+        with st.container(key="prof_actions_row"):
+            pb1, pb2, pb3 = st.columns([1.2, 1.2, 0.9], gap="small")
+            with pb1:
+                with st.popover("Edit profile", use_container_width=True):
+                    new_bio = st.text_input("Bio", value=st.session_state.profile_bio)
+                    if st.button("Save Bio", key="save_bio_btn"):
+                        st.session_state.profile_bio = new_bio
+                        st.rerun()
+            with pb2:
+                st.button("Share profile", key="prof_btn_share", use_container_width=True)
+            with pb3:
+                if st.button("+ Post", key="prof_btn_new", use_container_width=True):
+                    st.session_state.active_tab = "create"
                     st.rerun()
-        with pb2:
-            st.button("Share profile", key="prof_btn_share", use_container_width=True)
-        with pb3:
-            if st.button("+ Post", key="prof_btn_new", use_container_width=True):
-                st.session_state.active_tab = "create"
-                st.rerun()
 
         # Story Highlights Row
         hl2_img = resolve_image_path("images/head2.jpeg")
@@ -2810,24 +2846,24 @@ else:
                         if st.button("View", key=f"prof_open_{p['id']}", use_container_width=True):
                             open_profile_post_dialog(p["id"])
 
-    # --- INSTAGRAM BOTTOM NAVIGATION BAR ---
-    st.markdown('<div class="bottom-nav-line"></div>', unsafe_allow_html=True)
-    b1, b2, b3, b4, b5 = st.columns(5, gap="small")
-    with b1:
-        if st.button("", icon=":material/home:", key="nav_home", help="Home", use_container_width=True):
-            st.session_state.active_tab = "home"
-            st.rerun()
-    with b2:
-        st.button("", icon=":material/smart_display:", key="nav_reels", help="Reels", use_container_width=True)
-    with b3:
-        st.button("", icon=":material/send:", key="nav_dm", help="Messages", use_container_width=True)
-    with b4:
-        if st.button("", icon=":material/search:", key="nav_word", help="NLP Lab", use_container_width=True):
-            st.session_state.active_tab = "word"
-            st.rerun()
-    with b5:
-        if st.button("", icon=":material/person:", key="nav_profile", help="Profile", use_container_width=True):
-            st.session_state.active_tab = "profile"
-            st.rerun()
+    # --- INSTAGRAM BOTTOM NAVIGATION BAR (Fixed at Bottom) ---
+    with st.container(key="ig_bottom_nav"):
+        b1, b2, b3, b4, b5 = st.columns(5, gap="small")
+        with b1:
+            if st.button("", icon=":material/home:", key="nav_home", help="Home", use_container_width=True):
+                st.session_state.active_tab = "home"
+                st.rerun()
+        with b2:
+            st.button("", icon=":material/smart_display:", key="nav_reels", help="Reels", use_container_width=True)
+        with b3:
+            st.button("", icon=":material/send:", key="nav_dm", help="Messages", use_container_width=True)
+        with b4:
+            if st.button("", icon=":material/search:", key="nav_word", help="NLP Lab", use_container_width=True):
+                st.session_state.active_tab = "word"
+                st.rerun()
+        with b5:
+            if st.button("", icon=":material/person:", key="nav_profile", help="Profile", use_container_width=True):
+                st.session_state.active_tab = "profile"
+                st.rerun()
 
 inject_interactive_js()
