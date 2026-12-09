@@ -1,4 +1,5 @@
 import os
+import io
 import re
 import html
 import base64
@@ -987,6 +988,16 @@ div[class*="st-key-pop_reset_"] button {
     width: 100% !important;
     margin-top: 4px !important;
 }
+div[class*="st-key-pop_del_story_"] button {
+    background-color: #FCE8E6 !important;
+    color: #C5221F !important;
+    border-radius: 12px !important;
+    padding: 7px 14px !important;
+    font-size: 12.5px !important;
+    font-weight: 600 !important;
+    width: 100% !important;
+    margin-top: 4px !important;
+}
 
 /* Subtle Story Prev / Next Arrows */
 div[class*="st-key-story_prev_"] button,
@@ -1496,7 +1507,11 @@ def predict_sentiment(text: str):
 
 # --- IMAGE TEXT EXTRACTOR (Clean Pill-Masked Tesseract OCR) ---
 def load_upright_rgb(source) -> Image.Image:
-    img = Image.open(source)
+    if isinstance(source, str) and source.startswith("data:image/"):
+        _, b64_data = source.split(",", 1)
+        img = Image.open(io.BytesIO(base64.b64decode(b64_data)))
+    else:
+        img = Image.open(source)
     img = ImageOps.exif_transpose(img)
     return img.convert("RGB")
 
@@ -1674,6 +1689,8 @@ def extract_ar_boxes_from_image(img_source, model_type="spacy", min_conf=50, ups
 def resolve_image_path(base_path: str):
     if not base_path:
         return None
+    if isinstance(base_path, str) and base_path.startswith("data:image/"):
+        return base_path
     if os.path.exists(base_path):
         return base_path
     stem, _ = os.path.splitext(base_path)
@@ -1685,6 +1702,8 @@ def resolve_image_path(base_path: str):
 
 @st.cache_data(show_spinner=False)
 def image_to_data_uri(path: str) -> str:
+    if isinstance(path, str) and path.startswith("data:image/"):
+        return path
     mime, _ = mimetypes.guess_type(path)
     mime = mime or "image/jpeg"
     with open(path, "rb") as f:
@@ -1703,7 +1722,13 @@ def render_avatar_html(avatar_path: str, fallback_initials: str, css_class: str 
 def inject_story_avatar_css(stories, seen_ids):
     rules = []
     for s in stories:
-        is_grey = (s["id"] == 0) or (s["id"] in seen_ids)
+        if s["id"] == 0:
+            has_own_story = bool(s.get("image"))
+            is_grey = not has_own_story
+        else:
+            has_own_story = False
+            is_grey = s["id"] in seen_ids
+
         ring = (
             "linear-gradient(#D8D8D8, #D8D8D8)"
             if is_grey
@@ -1724,11 +1749,23 @@ def inject_story_avatar_css(stories, seen_ids):
                 background: linear-gradient(#F4F4F4, #F4F4F4) padding-box, {ring} border-box !important;
             }}
             """)
+        if s["id"] == 0 and has_own_story:
+            rules.append("""
+            div.st-key-story_btn_0 button::after {
+                display: none !important;
+            }
+            """)
     if rules:
         st.markdown(f"<style>{''.join(rules)}</style>", unsafe_allow_html=True)
 
 
 def get_post_avatar_class(username: str) -> str:
+    if username == CURRENT_USER:
+        own_story = next((s for s in st.session_state.stories if s.get("is_you")), None)
+        if own_story and own_story.get("image"):
+            return "post-avatar"
+        return "post-avatar no-ring"
+
     story = next(
         (s for s in st.session_state.stories if not s.get("is_you") and s["name"] == username),
         None,
@@ -1738,6 +1775,7 @@ def get_post_avatar_class(username: str) -> str:
     if story["id"] in st.session_state.seen_stories:
         return "post-avatar grey-ring"
     return "post-avatar"
+
 
 def render_post_media(image_paths, pid=None):
     if isinstance(image_paths, str):
@@ -2037,17 +2075,17 @@ if "stories" not in st.session_state or len(st.session_state.stories) < 7:
              {"user": "britnchan", "avatar_img": "images/head2.jpeg", "text": "Supertree lights mmg cantik gila, enjoy your trip kat Singapore!", "show_lemma": False},
          ]},
         {"id": 3, "name": "rouen_17", "initials": "KF", "avatar_img": "images/head4.jpeg", "is_you": False, "time": "6h", "image": "images/story3.jpg",
-         "fallback_text": "New cafe opening tmr! Coffee sedap dgn vibes mmg nice.",
+         "fallback_text": "Bad day + hujan lebat = perfect combo Roti selamat, I yang tak selamat. Payung pun dah give up",
          "liked": False, "comments": [
              {"user": "g_weinie", "avatar_img": "images/head6.jpeg", "text": "Kat mana this cafe? Nak try their coffee also lah!", "show_lemma": False},
          ]},
-        {"id": 4, "name": "jk2233", "initials": "TR", "avatar_img": "images/head9.jpeg", "is_you": False, "time": "9h", "image": "images/story4.jpeg",
-         "fallback_text": "Pls submit assignment before 5pm arini, jgn lupa check format!",
+        {"id": 4, "name": "jk2233", "initials": "TR", "avatar_img": "images/head9.jpeg", "is_you": False, "time": "9h", "image": "images/story5.jpeg",
+         "fallback_text": "ssh syg tidur semalam",
          "liked": False, "comments": [
              {"user": "koweiwei4694", "avatar_img": "images/head11.jpeg", "text": "Alamak almost forgot to submit, stress gila!", "show_lemma": False},
          ]},
-        {"id": 5, "name": "g_weinie", "initials": "GW", "avatar_img": "images/head6.jpeg", "is_you": False, "time": "11h", "image": "images/story5.jpg",
-         "fallback_text": "Makan malam kat Setapak dgn geng, mmg sedap gila lah!",
+        {"id": 5, "name": "g_weinie", "initials": "GW", "avatar_img": "images/head6.jpeg", "is_you": False, "time": "11h", "image": "images/story4.jpeg",
+         "fallback_text": "tertouched kakak2 belanja makanan",
          "liked": False, "comments": [
              {"user": "jiemin_10", "avatar_img": "images/head1.jpeg", "text": "Nampak sedap gila weh, ajak la next time!", "show_lemma": False},
          ]},
@@ -2346,15 +2384,15 @@ def open_profile_post_dialog(post_id: int):
         return
     st.markdown('<div class="sheet-handle"></div><div class="sheet-title">Post</div>', unsafe_allow_html=True)
     pill_cls = {
-    "rule_dict": "model-pill-rule",
-    "spacy": "model-pill-spacy",
-    "byt5": "model-pill-byt5",
-}.get(post["model_type"], "model-pill")
+        "rule_dict": "model-pill-rule",
+        "spacy": "model-pill-spacy",
+        "byt5": "model-pill-byt5",
+    }.get(post["model_type"], "model-pill")
     p_avatar = render_avatar_html(
-    post.get("avatar_img", ""),
-    post["avatar"],
-    css_class=get_post_avatar_class(post["username"]),
-)
+        post.get("avatar_img", ""),
+        post["avatar"],
+        css_class=get_post_avatar_class(post["username"]),
+    )
     st.markdown(
         f'<div class="post-header">'
         f'<div class="post-user-info">{p_avatar}'
@@ -2497,11 +2535,24 @@ if st.session_state.active_tab == "story":
                 st.session_state.active_story_id = None
             st.rerun()
 
-    uploaded_story_file = None
     if story["is_you"]:
-        uploaded_story_file = st.file_uploader("Upload Story Photo", type=["jpg", "jpeg", "png"], label_visibility="collapsed")
+        uploaded_story_file = st.file_uploader(
+            "Upload Story Photo",
+            type=["jpg", "jpeg", "png"],
+            label_visibility="collapsed",
+            key="your_story_uploader",
+        )
+        if uploaded_story_file is not None:
+            sig = (uploaded_story_file.name, uploaded_story_file.size)
+            if story.get("uploaded_sig") != sig:
+                mime = uploaded_story_file.type or "image/jpeg"
+                b64 = base64.b64encode(uploaded_story_file.getvalue()).decode("utf-8")
+                story["image"] = f"data:{mime};base64,{b64}"
+                story["time"] = "Just now"
+                story["uploaded_sig"] = sig
+                st.session_state.story_scan_result = None
 
-    valid_story_img = None if story["is_you"] else resolve_image_path(story["image"])
+    valid_story_img = resolve_image_path(story.get("image"))
 
     with sh_more:
         with st.popover("⋯", use_container_width=True):
@@ -2517,10 +2568,9 @@ if st.session_state.active_tab == "story":
                 upscale = st.slider("Upscale", 1.0, 3.0, 1.5, 0.5)
 
             if st.button("Scan & Lemmatise", key=f"pop_scan_{story['id']}", use_container_width=True):
-                source = uploaded_story_file if story["is_you"] else valid_story_img
-                if source is not None:
+                if valid_story_img is not None:
                     overlays, full_text, engine, err_msg = extract_ar_boxes_from_image(
-                        source, model_type=story_model, min_conf=min_conf, upscale=upscale
+                        valid_story_img, model_type=story_model, min_conf=min_conf, upscale=upscale
                     )
                     if overlays:
                         s_label, _ = predict_sentiment(full_text)
@@ -2559,6 +2609,14 @@ if st.session_state.active_tab == "story":
                     st.session_state.story_scan_result = None
                     st.rerun()
 
+            if story["is_you"] and story.get("image"):
+                if st.button("Delete Story", key="pop_del_story_0", use_container_width=True):
+                    story["image"] = None
+                    story["time"] = "Upload"
+                    story.pop("uploaded_sig", None)
+                    st.session_state.story_scan_result = None
+                    st.rerun()
+
     with sh_close:
         if st.button("", icon=":material/close:", key="close_story", use_container_width=True):
             st.session_state.active_tab = "home"
@@ -2591,17 +2649,7 @@ if st.session_state.active_tab == "story":
 
     pause_pill_html = '<div class="story-pause-pill">⏸ Paused</div>'
 
-    if story["is_you"] and uploaded_story_file is not None:
-        b64 = base64.b64encode(uploaded_story_file.getvalue()).decode("utf-8")
-        st.markdown(
-            f'<div class="story-tall-frame">'
-            f'{pause_pill_html}{scan_beam_html}'
-            f'<div class="story-media-wrap"><img src="data:image/jpeg;base64,{b64}" draggable="false" alt="story"/>{ar_pills_html}</div>'
-            f'{ar_badge_html}'
-            f'</div>',
-            unsafe_allow_html=True,
-        )
-    elif not story["is_you"] and valid_story_img:
+    if valid_story_img:
         uri = image_to_data_uri(valid_story_img)
         st.markdown(
             f'<div class="story-tall-frame">'
@@ -2717,8 +2765,16 @@ else:
 
         for post in st.session_state.posts:
             pid = post["id"]
-            pill_cls = {"rule_dict": "model-pill-rule", "spacy": "model-pill-spacy", "byt5": "model-pill-byt5", }.get(post["model_type"], "model-pill")
-            p_avatar = render_avatar_html(post.get("avatar_img", ""), post["avatar"], css_class=get_post_avatar_class(post["username"]),)
+            pill_cls = {
+                "rule_dict": "model-pill-rule",
+                "spacy": "model-pill-spacy",
+                "byt5": "model-pill-byt5",
+            }.get(post["model_type"], "model-pill")
+            p_avatar = render_avatar_html(
+                post.get("avatar_img", ""),
+                post["avatar"],
+                css_class=get_post_avatar_class(post["username"]),
+            )
             header_html = (
                 f'<div class="post-header">'
                 f'<div class="post-user-info">'
@@ -2820,41 +2876,47 @@ else:
                 format_func=lambda x: MODEL_LABELS[x],
             )
             caption = st.text_area("Write a caption...", placeholder="Type a Bahasa Rojak caption...")
-            uploaded_imgs = st.file_uploader("Upload Photos (select 1 or more)", type=["jpg", "jpeg", "png"], accept_multiple_files=True)
-            if st.form_submit_button("Share") and caption.strip():
-                new_id = max(p["id"] for p in st.session_state.posts) + 1
-                saved_paths = []
-                if uploaded_imgs:
-                    os.makedirs("images", exist_ok=True)
-                    for i, up in enumerate(uploaded_imgs):
-                        p = f"images/custom_{new_id}_{i}.jpg"
-                        with open(p, "wb") as f:
-                            f.write(up.getbuffer())
-                        saved_paths.append(p)
+            uploaded_imgs = st.file_uploader(
+                "Upload Photos (select 1 or more)",
+                type=["jpg", "jpeg", "png"],
+                accept_multiple_files=True,
+            )
+            submitted = st.form_submit_button("Share")
+            if submitted:
+                if not caption.strip():
+                    st.warning("Please write a caption before sharing.")
                 else:
-                    saved_paths = ["images/post2.jpg"]
+                    new_id = max(p["id"] for p in st.session_state.posts) + 1
+                    saved_paths = []
+                    if uploaded_imgs:
+                        for up in uploaded_imgs:
+                            mime = up.type or "image/jpeg"
+                            b64 = base64.b64encode(up.getvalue()).decode("utf-8")
+                            saved_paths.append(f"data:{mime};base64,{b64}")
+                    else:
+                        saved_paths = ["images/post2.jpg"]
 
-                st.session_state.posts.insert(0, {
-                    "id": new_id,
-                    "username": username.strip() or CURRENT_USER,
-                    "avatar": (username.strip()[:2] or "JM").upper(),
-                    "avatar_img": "images/head1.jpeg",
-                    "location": location.strip() or "Malaysia",
-                    "images": saved_paths,
-                    "model_type": model_choice,
-                    "model_label": MODEL_LABELS[model_choice],
-                    "caption": caption.strip(),
-                    "likes": 1,
-                    "liked": False,
-                    "reposts": 0,
-                    "shares": 0,
-                    "saved": False,
-                    "show_lemma": False,
-                    "time": "Just now",
-                    "comments": [],
-                })
-                st.session_state.active_tab = "profile"
-                st.rerun()
+                    st.session_state.posts.insert(0, {
+                        "id": new_id,
+                        "username": username.strip() or CURRENT_USER,
+                        "avatar": (username.strip()[:2] or "JM").upper(),
+                        "avatar_img": "images/head1.jpeg",
+                        "location": location.strip() or "Malaysia",
+                        "images": saved_paths,
+                        "model_type": model_choice,
+                        "model_label": MODEL_LABELS[model_choice],
+                        "caption": caption.strip(),
+                        "likes": 1,
+                        "liked": False,
+                        "reposts": 0,
+                        "shares": 0,
+                        "saved": False,
+                        "show_lemma": False,
+                        "time": "Just now",
+                        "comments": [],
+                    })
+                    st.session_state.active_tab = "profile"
+                    st.rerun()
 
     # --- TAB 4: PROFILE PAGE (Matching Your Real IG Screenshot) ---
     elif st.session_state.active_tab == "profile":
