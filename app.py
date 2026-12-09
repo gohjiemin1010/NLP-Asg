@@ -2304,7 +2304,11 @@ def open_profile_post_dialog(post_id: int):
     "spacy": "model-pill-spacy",
     "byt5": "model-pill-byt5",
 }.get(post["model_type"], "model-pill")
-    p_avatar = render_avatar_html(post.get("avatar_img", ""), post["avatar"], css_class=get_post_avatar_class(post["username"]),
+    p_avatar = render_avatar_html(
+    post.get("avatar_img", ""),
+    post["avatar"],
+    css_class=get_post_avatar_class(post["username"]),
+)
     st.markdown(
         f'<div class="post-header">'
         f'<div class="post-user-info">{p_avatar}'
