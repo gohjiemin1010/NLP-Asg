@@ -2101,18 +2101,19 @@ def sentiment_attrs(text: str) -> str:
 # ==============================================================================
 # 3. SESSION STATE (Stories + 6 Posts in Order: Dict -> spaCy -> ByT5 x 2)
 # ==============================================================================
-if "active_tab" not in st.session_state:
-    st.session_state.active_tab = "home"
-if "active_story_id" not in st.session_state:
-    st.session_state.active_story_id = None
-if "story_scan_result" not in st.session_state:
-    st.session_state.story_scan_result = None
-if "seen_stories" not in st.session_state:
-    st.session_state.seen_stories = set()
-if "profile_bio" not in st.session_state:
-    st.session_state.profile_bio = "☆☆☆"
-if "show_prof_drawer" not in st.session_state:
-    st.session_state.show_prof_drawer = False
+DEFAULT_STATE = {
+    "active_tab": "home",
+    "active_story_id": None,
+    "story_scan_result": None,
+    "seen_stories": set(),
+    "profile_bio": "☆☆☆",
+    "show_prof_drawer": False,
+    "analytics_dialog": None,
+}
+
+for k, v in DEFAULT_STATE.items():
+    if k not in st.session_state:
+        st.session_state[k] = v.copy() if isinstance(v, set) else v
 
 if "stories" not in st.session_state or len(st.session_state.stories) < 7:
     st.session_state.stories = [
