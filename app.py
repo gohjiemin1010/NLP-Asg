@@ -43,6 +43,7 @@ except ImportError:
 
 from sklearn.feature_extraction.text import TfidfVectorizer
 from sklearn.svm import LinearSVC
+from sklearn.linear_model import LogisticRegression
 from sklearn.pipeline import Pipeline
 
 # 如果把模型传到 Hugging Face Hub，把这里改成 "你的用户名/仓库名"
@@ -1286,9 +1287,9 @@ def lemmatise_by_model(text: str, model_type: str = "rule_dict") -> str:
     return lemmatise_rule_based(text)
 
 
-# --- SENTIMENT ANALYSIS MODEL (TF-IDF + LinearSVC from ipynb) ---
+# --- SENTIMENT ANALYSIS MODELS (TF-IDF + LinearSVC & Logistic Regression from ipynb) ---
 @st.cache_resource
-def load_sentiment_model():
+def load_sentiment_models():
     if os.path.exists("combined_sentiment_dataset.csv"):
         df_sent = pd.read_csv("combined_sentiment_dataset.csv")
         text_col = "cleaned_text" if "cleaned_text" in df_sent.columns else "raw_text"
@@ -1299,12 +1300,18 @@ def load_sentiment_model():
             ("tfidf", TfidfVectorizer(max_features=5000, ngram_range=(1, 2))),
             ("classifier", LinearSVC(C=1, class_weight="balanced", random_state=42)),
         ])
+        lr_pipe = Pipeline([
+            ("tfidf", TfidfVectorizer(max_features=5000, ngram_range=(1, 2))),
+            ("classifier", LogisticRegression(C=1, class_weight="balanced", max_iter=1000, random_state=42)),
+        ])
+
         svc_pipe.fit(df_sent["clean"], df_sent["sentiment"])
-        return svc_pipe, "TF-IDF + LinearSVC (ipynb)"
-    return None, "Lexicon Fallback (Upload combined_sentiment_dataset.csv)"
+        lr_pipe.fit(df_sent["clean"], df_sent["sentiment"])
+        return svc_pipe, lr_pipe, "TF-IDF + LinearSVC & LogReg"
+    return None, None, "Lexicon Fallback (Put combined_sentiment_dataset.csv in folder)"
 
 
-sentiment_model, sentiment_model_name = load_sentiment_model()
+svc_model, lr_model, sentiment_model_name = load_sentiment_models()
 
 SENTIMENT_META = {
     "Positive": {"emoji": "😊", "bg": "#E8F8F0", "color": "#137333", "border": "#A8DAB5"},
@@ -1314,23 +1321,28 @@ SENTIMENT_META = {
 }
 
 
-def predict_sentiment(text: str):
+def predict_sentiment_both(text: str):
+    """同时返回 LinearSVC 预测、LogReg 预测（含置信度）和模型状态名"""
     cleaned = clean_text(text)
-    if sentiment_model is not None and cleaned:
-        return str(sentiment_model.predict([cleaned])[0]), sentiment_model_name
+    if svc_model is not None and lr_model is not None and cleaned:
+        svc_pred = str(svc_model.predict([cleaned])[0])
+        lr_pred = str(lr_model.predict([cleaned])[0])
+        lr_prob = float(np.max(lr_model.predict_proba([cleaned])[0])) * 100
+        return svc_pred, f"{lr_pred} ({lr_prob:.0f}%)", lr_pred, sentiment_model_name
 
-    pos_words = {"nice", "fun", "enjoy", "enjoyed", "best", "sedap", "happy", "love", "crispy", "berbaloi", "great", "cantik", "awesome", "insane"}
-    neg_words = {"scary", "takut", "heights", "stress", "expensive", "penat", "malas", "mahal", "bad", "sad", "susah", "tired", "jealous", "wait", "long", "slow", "queue", "oily"}
+    # 如果真的没放 CSV，才退回兜底词表
+    pos_words = {"nice", "fun", "enjoy", "best", "sedap", "happy", "love", "crispy", "berbaloi", "great", "cantik", "awesome", "terbaik", "legend", "funny"}
+    neg_words = {"scary", "takut", "stress", "expensive", "penat", "malas", "mahal", "bad", "sad", "susah", "tired", "jealous", "slow", "queue", "oily", "haih"}
     toks = set(cleaned.split())
     p, n = len(toks & pos_words), len(toks & neg_words)
-    if p > 0 and n > 0:
-        return "Mixed", sentiment_model_name
-    if p > n:
-        return "Positive", sentiment_model_name
-    if n > p:
-        return "Negative", sentiment_model_name
-    return "Neutral", sentiment_model_name
+    fb = "Mixed" if (p > 0 and n > 0) else ("Positive" if p > n else ("Negative" if n > p else "Neutral"))
+    return fb, fb, fb, sentiment_model_name
 
+
+def predict_sentiment(text: str):
+    """保留兼容（给 Story Lens 用），默认返回 LinearSVC 的结果"""
+    svc_pred, _, _, model_name = predict_sentiment_both(text)
+    return svc_pred, model_name
 
 # --- IMAGE TEXT EXTRACTOR (Clean Pill-Masked Tesseract OCR) ---
 def load_upright_rgb(source) -> Image.Image:
@@ -1641,25 +1653,41 @@ def inject_interactive_js():
                 e.preventDefault();
                 e.stopPropagation();
 
-                const label = target.getAttribute("data-sentiment") || "Neutral";
-                const emoji = target.getAttribute("data-emoji") || "😐";
-                const bg    = target.getAttribute("data-bg") || "#F1F3F4";
-                const color = target.getAttribute("data-color") || "#3C4043";
-                const bdr   = target.getAttribute("data-border") || "#DADCE0";
-                const model = target.getAttribute("data-model") || "TF-IDF + LinearSVC";
+                const label   = target.getAttribute("data-sentiment") || "Neutral";
+                const emoji   = target.getAttribute("data-emoji") || "😐";
+                const bg      = target.getAttribute("data-bg") || "#F1F3F4";
+                const color   = target.getAttribute("data-color") || "#3C4043";
+                const bdr     = target.getAttribute("data-border") || "#DADCE0";
+
+                const lrDisp  = target.getAttribute("data-lr-display") || label;
+                const lrEmoji = target.getAttribute("data-lr-emoji") || emoji;
+                const lrBg    = target.getAttribute("data-lr-bg") || bg;
+                const lrColor = target.getAttribute("data-lr-color") || color;
+                const lrBdr   = target.getAttribute("data-lr-border") || bdr;
+                const model   = target.getAttribute("data-model") || "TF-IDF + LinearSVC & LogReg";
+
 
                 popup.innerHTML = `
-                    <div style="font-size:10px; font-weight:700; text-transform:uppercase; letter-spacing:0.6px; color:#8E8E8E; margin-bottom:6px;">
+                    <div style="font-size:10px; font-weight:700; text-transform:uppercase; letter-spacing:0.6px; color:#8E8E8E; margin-bottom:7px;">
                         Sentiment Analysis
                     </div>
-                    <div style="display:inline-flex; align-items:center; gap:6px; background:${bg}; color:${color}; border:1px solid ${bdr}; border-radius:20px; padding:4px 11px; font-size:13.5px; font-weight:700;">
-                        <span>${emoji}</span>
-                        <span>${label}</span>
+                    <div style="display:flex; align-items:center; justify-content:space-between; gap:8px; margin-bottom:6px;">
+                        <span style="font-size:11px; font-weight:600; color:#555;">LinearSVC</span>
+                        <span style="display:inline-flex; align-items:center; gap:5px; background:${bg}; color:${color}; border:1px solid ${bdr}; border-radius:20px; padding:3px 10px; font-size:12.5px; font-weight:700;">
+                            <span>${emoji}</span><span>${label}</span>
+                        </span>
                     </div>
-                    <div style="font-size:10px; color:#8E8E8E; margin-top:7px; border-top:1px solid #F0F0F0; padding-top:5px;">
-                        Model: <b style="color:#555555;">${model}</b>
+                    <div style="display:flex; align-items:center; justify-content:space-between; gap:8px;">
+                        <span style="font-size:11px; font-weight:600; color:#555;">LogReg</span>
+                        <span style="display:inline-flex; align-items:center; gap:5px; background:${lrBg}; color:${lrColor}; border:1px solid ${lrBdr}; border-radius:20px; padding:3px 10px; font-size:12.5px; font-weight:700;">
+                            <span>${lrEmoji}</span><span>${lrDisp}</span>
+                        </span>
+                    </div>
+                    <div style="font-size:9.5px; color:#8E8E8E; margin-top:7px; border-top:1px solid #F0F0F0; padding-top:5px;">
+                        Backend: <b style="color:#555555;">${model}</b>
                     </div>
                 `;
+
                 popup.style.display = "block";
                 const rect = popup.getBoundingClientRect();
                 let left = e.clientX;
@@ -1768,17 +1796,22 @@ def inject_interactive_js():
 
 
 def sentiment_attrs(text: str) -> str:
-    label, model_name = predict_sentiment(text)
-    meta = SENTIMENT_META.get(label, SENTIMENT_META["Neutral"])
+    svc_label, lr_display, lr_label, model_name = predict_sentiment_both(text)
+    s_meta = SENTIMENT_META.get(svc_label, SENTIMENT_META["Neutral"])
+    l_meta = SENTIMENT_META.get(lr_label, SENTIMENT_META["Neutral"])
     return (
-        f'data-sentiment="{html.escape(label, quote=True)}" '
-        f'data-emoji="{meta["emoji"]}" '
-        f'data-bg="{meta["bg"]}" '
-        f'data-color="{meta["color"]}" '
-        f'data-border="{meta["border"]}" '
+        f'data-sentiment="{html.escape(svc_label, quote=True)}" '
+        f'data-emoji="{s_meta["emoji"]}" '
+        f'data-bg="{s_meta["bg"]}" '
+        f'data-color="{s_meta["color"]}" '
+        f'data-border="{s_meta["border"]}" '
+        f'data-lr-display="{html.escape(lr_display, quote=True)}" '
+        f'data-lr-emoji="{l_meta["emoji"]}" '
+        f'data-lr-bg="{l_meta["bg"]}" '
+        f'data-lr-color="{l_meta["color"]}" '
+        f'data-lr-border="{l_meta["border"]}" '
         f'data-model="{html.escape(model_name, quote=True)}"'
     )
-
 
 # ==============================================================================
 # 3. SESSION STATE (Stories + 6 Posts in Order: Dict -> spaCy -> ByT5 x 2)
