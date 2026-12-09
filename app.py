@@ -1045,6 +1045,22 @@ div[class*="st-key-story_modal_lem_"] {
     margin-left: 42px !important;
     margin-top: -4px !important;
 }
+div[class*="st-key-modal_cm_del_"] button,
+div[class*="st-key-story_modal_del_"] button {
+    font-size: 12px !important;
+    font-weight: 500 !important;
+    color: #C5221F !important;
+    padding: 0px !important;
+    justify-content: flex-start !important;
+}
+div[class*="st-key-modal_cm_del_"] button:hover,
+div[class*="st-key-story_modal_del_"] button:hover {
+    color: #991B1B !important;
+}
+div[class*="st-key-modal_cm_del_"],
+div[class*="st-key-story_modal_del_"] {
+    margin-top: -4px !important;
+}
 div[class*="st-key-modal_cm_send_"] button,
 div[class*="st-key-story_modal_send_"] button {
     color: #0095F6 !important;
@@ -1988,6 +2004,29 @@ def inject_interactive_js():
                 let startX = 0;
                 let pressTime = 0;
 
+                const isCommentActive = () => {
+                    const ae = doc.activeElement;
+                    const inInput = !!(ae && ae.closest && ae.closest('div[class*="st-key-story_bar_in_"]'));
+                    const inDialog = !!doc.querySelector('div[data-testid="stDialog"]');
+                    return inInput || inDialog;
+                };
+
+                const syncStoryPause = () => {
+                    const bar = doc.querySelector(".story-progress-fill");
+                    if (!bar) return;
+                    bar.style.animationPlayState = isCommentActive() ? "paused" : "running";
+                };
+
+                const onFocusIn = () => syncStoryPause();
+                const onFocusOut = () => setTimeout(syncStoryPause, 60);
+
+                const dialogObserver = new MutationObserver(() => {
+                    if (doc.querySelector(".story-progress-fill")) {
+                        syncStoryPause();
+                    }
+                });
+                dialogObserver.observe(doc.body, { childList: true, subtree: true });
+
                 const pauseStory = (e) => {
                     const el = e.target && e.target.nodeType === 1 ? e.target : (e.target ? e.target.parentElement : null);
                     if (el && el.closest(".story-tall-frame")) {
@@ -2004,7 +2043,7 @@ def inject_interactive_js():
                     const frame = el ? el.closest(".story-tall-frame") : null;
                     const bar = doc.querySelector(".story-progress-fill");
                     const pill = doc.querySelector(".story-pause-pill");
-                    if (bar) bar.style.animationPlayState = "running";
+                    if (bar && !isCommentActive()) bar.style.animationPlayState = "running";
                     if (pill) pill.style.display = "none";
 
                     if (frame) {
@@ -2029,7 +2068,7 @@ def inject_interactive_js():
                     }
                 };
                 const onAnimEnd = (e) => {
-                    if (doc.querySelector('div[data-testid="stDialog"]')) return;
+                    if (isCommentActive()) return;
                     if (e.target && e.target.classList && e.target.classList.contains("story-progress-fill")) {
                         const nextBtn = doc.querySelector('div[class*="st-key-story_next_"] button');
                         if (nextBtn) nextBtn.click();
@@ -2059,6 +2098,8 @@ def inject_interactive_js():
                 doc.addEventListener("click", hidePopup, true);
                 doc.addEventListener("keydown", onKeyDown, true);
                 doc.addEventListener("scroll", hidePopup, true);
+                doc.addEventListener("focusin", onFocusIn, true);
+                doc.addEventListener("focusout", onFocusOut, true);
                 doc.addEventListener("pointerdown", pauseStory, true);
                 doc.addEventListener("pointerup", resumeStory, true);
                 doc.addEventListener("pointercancel", resumeStory, true);
@@ -2066,10 +2107,13 @@ def inject_interactive_js():
                 doc.addEventListener("dblclick", onDblClick, true);
 
                 doc.__igCleanup = () => {
+                    dialogObserver.disconnect();
                     doc.removeEventListener("contextmenu", onContextMenu, true);
                     doc.removeEventListener("click", hidePopup, true);
                     doc.removeEventListener("keydown", onKeyDown, true);
                     doc.removeEventListener("scroll", hidePopup, true);
+                    doc.removeEventListener("focusin", onFocusIn, true);
+                    doc.removeEventListener("focusout", onFocusOut, true);
                     doc.removeEventListener("pointerdown", pauseStory, true);
                     doc.removeEventListener("pointerup", resumeStory, true);
                     doc.removeEventListener("pointercancel", resumeStory, true);
@@ -2104,7 +2148,7 @@ def sentiment_attrs(text: str) -> str:
 
 
 # ==============================================================================
-# 3. SESSION STATE (Stories + 6 Posts in Order: Dict -> spaCy -> ByT5 x 2)
+# 3. SESSION STATE (Stories + 7 Posts)
 # ==============================================================================
 DEFAULT_STATE = {
     "active_tab": "home",
@@ -2145,7 +2189,7 @@ if "stories" not in st.session_state or len(st.session_state.stories) < 7:
          "liked": False, "comments": [
              {"user": "koweiwei4694", "avatar_img": "images/head11.jpeg", "text": "Alamak almost forgot to submit, stress gila!", "show_lemma": False},
          ]},
-        {"id": 5, "name": "g_weinie", "initials": "GW", "avatar_img": "images/head6.jpeg", "is_you": False, "time": "11h", "image": "images/story4.jpeg",
+        {"id": 5, "name": "stellang_0815", "initials": "SL", "avatar_img": "images/head12.jpeg", "is_you": False, "time": "11h", "image": "images/story4.jpeg",
          "fallback_text": "tertouched kakak2 belanja makanan",
          "liked": False, "comments": [
              {"user": "jiemin_10", "avatar_img": "images/head1.jpeg", "text": "Nampak sedap gila weh, ajak la next time!", "show_lemma": False},
@@ -2161,8 +2205,7 @@ else:
         _s.setdefault("liked", False)
         _s.setdefault("comments", [])
 
-# 6 Posts in exact model order: [rule_dict, spacy, byt5, rule_dict, spacy, byt5]
-if "posts" not in st.session_state or len(st.session_state.posts) < 6:
+if "posts" not in st.session_state:
     st.session_state.posts = [
         # --- POST 1: MODEL 1 (Dict + Rule-Based) ---
         {
@@ -2322,6 +2365,32 @@ if "posts" not in st.session_state or len(st.session_state.posts) < 6:
                 {"user": "britnchan", "avatar_img": "images/head2.jpeg", "text": "Bilik nampak bersih and luas lah! ✨ Sesuai sangat untuk student yang cari tempat selesa 😊", "show_lemma": False},
             ],
         },
+        # --- POST 7: MODEL 1 (Rule + Dict) — 20th Birthday Celebration ---
+        {
+            "id": 7,
+            "username": "g_weinie",
+            "avatar": "GW",
+            "avatar_img": "images/head6.jpeg",
+            "location": "The Roof, Bandar Utama",
+            "images": ["images/post7.jpeg", "images/post7_2.jpeg", "images/post7_3.jpeg"],
+            "model_type": "rule_dict",
+            "model_label": MODEL_LABELS["rule_dict"],
+            "caption": "Officially 20! 🎂✨ Thank you semua my besties yg datang celebrate birthday dgn aku malam ni, cake sedap gila and vibes mmg best sangat lah 🥂🥳 Feeling so blessed entering my 20s! 💖🎈",
+            "likes": 218,
+            "liked": False,
+            "reposts": 5,
+            "shares": 39,
+            "saved": False,
+            "show_lemma": False,
+            "time": "4 days ago",
+            "comments": [
+                {"user": "jiemin_10", "avatar_img": "images/head1.jpeg", "text": "Happy 20th birthday babe!! 🎂❤️ Stay pretty and happy selalu, love you lots! 🥰✨", "show_lemma": False},
+                {"user": "stellang_0815", "avatar_img": "images/head12.jpeg", "text": "Cantik gila the birthday cake and outfit! 😍 Enjoy your 20s weh! 🥳🥂", "show_lemma": False},
+                {"user": "britnchan", "avatar_img": "images/head2.jpeg", "text": "Happy birthday weinie! 🥳 Malam ni fun gila lah, tapi esok pagi ada 8am class confirm mengantuk nak mati 😅😭", "show_lemma": False},
+                {"user": "koweiwei4694", "avatar_img": "images/head11.jpeg", "text": "Ini restaurant kat mana ya? Birthday cake tu order dari bakery mana? 🤔", "show_lemma": False},
+                {"user": "ballbala_10", "avatar_img": "images/head14.jpeg", "text": "Jealous lah korang celebrate kat sana 😭 aku stuck kat rumah buat assignment sampai stress gila 😩", "show_lemma": False},
+            ],
+        },
     ]
 
 
@@ -2348,6 +2417,12 @@ def _add_post_cm(post_id: int, input_key: str):
         st.session_state[input_key] = ""
 
 
+def _delete_post_cm(post_id: int, idx: int):
+    post = next((p for p in st.session_state.posts if p["id"] == post_id), None)
+    if post and 0 <= idx < len(post["comments"]) and post["comments"][idx]["user"] == CURRENT_USER:
+        post["comments"].pop(idx)
+
+
 def _toggle_story_cm_lemma(story_id: int, idx: int):
     story = next((s for s in st.session_state.stories if s["id"] == story_id), None)
     if story and 0 <= idx < len(story["comments"]):
@@ -2366,6 +2441,12 @@ def _add_story_cm(story_id: int, input_key: str):
                 "show_lemma": False,
             })
         st.session_state[input_key] = ""
+
+
+def _delete_story_cm(story_id: int, idx: int):
+    story = next((s for s in st.session_state.stories if s["id"] == story_id), None)
+    if story and 0 <= idx < len(story["comments"]) and story["comments"][idx]["user"] == CURRENT_USER:
+        story["comments"].pop(idx)
 
 
 @st.dialog(" ", width="small")
@@ -2396,12 +2477,29 @@ def open_comments_sheet(post_id: int):
         )
 
         cm_label = "See Original" if cm["show_lemma"] else "Lemmatise"
-        st.button(
-            cm_label,
-            key=f"modal_cm_lem_{post_id}_{idx}",
-            on_click=_toggle_post_cm_lemma,
-            args=(post_id, idx),
-        )
+        if cm["user"] == CURRENT_USER:
+            b_lem, b_del, _sp = st.columns([1.4, 0.9, 2.3], gap="small")
+            with b_lem:
+                st.button(
+                    cm_label,
+                    key=f"modal_cm_lem_{post_id}_{idx}",
+                    on_click=_toggle_post_cm_lemma,
+                    args=(post_id, idx),
+                )
+            with b_del:
+                st.button(
+                    "Delete",
+                    key=f"modal_cm_del_{post_id}_{idx}",
+                    on_click=_delete_post_cm,
+                    args=(post_id, idx),
+                )
+        else:
+            st.button(
+                cm_label,
+                key=f"modal_cm_lem_{post_id}_{idx}",
+                on_click=_toggle_post_cm_lemma,
+                args=(post_id, idx),
+            )
 
         if cm["show_lemma"]:
             cm_lemma = lemmatise_by_model(cm["text"], post["model_type"])
@@ -2527,12 +2625,29 @@ def open_story_comments_sheet(story_id: int):
         )
 
         cm_label = "See Original" if cm["show_lemma"] else "Lemmatise"
-        st.button(
-            cm_label,
-            key=f"story_modal_lem_{story_id}_{idx}",
-            on_click=_toggle_story_cm_lemma,
-            args=(story_id, idx),
-        )
+        if cm["user"] == CURRENT_USER:
+            b_lem, b_del, _sp = st.columns([1.4, 0.9, 2.3], gap="small")
+            with b_lem:
+                st.button(
+                    cm_label,
+                    key=f"story_modal_lem_{story_id}_{idx}",
+                    on_click=_toggle_story_cm_lemma,
+                    args=(story_id, idx),
+                )
+            with b_del:
+                st.button(
+                    "Delete",
+                    key=f"story_modal_del_{story_id}_{idx}",
+                    on_click=_delete_story_cm,
+                    args=(story_id, idx),
+                )
+        else:
+            st.button(
+                cm_label,
+                key=f"story_modal_lem_{story_id}_{idx}",
+                on_click=_toggle_story_cm_lemma,
+                args=(story_id, idx),
+            )
 
         if cm["show_lemma"]:
             cm_lemma = lemmatise_by_model(cm["text"], "spacy")
@@ -2694,7 +2809,7 @@ if st.session_state.active_tab == "story":
     story = stories_list[cur_idx]
 
     if story["id"] != 0 or story.get("image"):
-       st.session_state.seen_stories.add(story["id"])
+        st.session_state.seen_stories.add(story["id"])
 
     sh1, sh_prev, sh_next, sh_more, sh_close = st.columns([3.5, 0.5, 0.5, 0.9, 0.7])
     with sh1:
