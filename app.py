@@ -98,6 +98,7 @@ header {visibility: hidden;}
 /* Mobile Phone Frame (430px centered) */
 .block-container {
     max-width: 430px !important;
+    min-height: calc(100vh - 40px) !important;
     background-color: #FFFFFF;
     border: 1px solid #DBDBDB;
     border-radius: 30px;
@@ -435,7 +436,7 @@ div[class*="st-key-story_liked_"] button::before {
     pointer-events: none;
     z-index: 25;
     filter: drop-shadow(0 6px 18px rgba(0, 0, 0, 0.35));
-    background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='%23FFFFFF'%3E%3Cpath d='M12 21.35l-1.45-1.32C5.4 15.36 2 12.28 2 8.5 2 5.42 4.42 3 7.5 3c1.74 0 3.41.81 4.5 2.09C13.09 3.81 14.76 3 16.5 3 19.58 3 22 5.42 22 8.5c0 3.78-3.4 6.86-8.55 11.54L12 21.35z'/%3E%3C/svg%3E") center/contain no-repeat;
+    background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='%23FF3040'%3E%3Cpath d='M12 21.35l-1.45-1.32C5.4 15.36 2 12.28 2 8.5 2 5.42 4.42 3 7.5 3c1.74 0 3.41.81 4.5 2.09C13.09 3.81 14.76 3 16.5 3 19.58 3 22 5.42 22 8.5c0 3.78-3.4 6.86-8.55 11.54L12 21.35z'/%3E%3C/svg%3E") center/contain no-repeat;
 }
 .dbltap-heart.pop {
     animation: igHeartPop 0.78s ease-out forwards;
@@ -591,6 +592,13 @@ div[class*="st-key-story_liked_"] button::before {
 }
 .post-avatar.grey-ring {
     background: linear-gradient(#D8D8D8, #D8D8D8) !important;
+}
+.post-avatar.no-ring {
+    background: transparent !important;
+    padding: 0 !important;
+}
+.post-avatar.no-ring img {
+    border: none !important;
 }
 .post-avatar img {
     width: 100%;
@@ -1381,7 +1389,6 @@ def lemmatise_by_model(text: str, model_type: str = "rule_dict") -> str:
 POS_EMOJIS = set("😂🤣😊😍🥰😏🥳❤️👍🔥✨🙌👏🎉😆😁")
 NEG_EMOJIS = set("😞😢😭😡😤💔😔😩😫😣😒🙄")
 
-# 小批 Instagram 领域微调样本（解决 IIUM 吐槽语料导致的 Positive 误判 Negative）
 IG_DOMAIN_SAMPLES = [
     ("crazy nice lah view best gila awesome trip emojipos", "Positive"),
     ("sedap gila crispy food nice love it emojipos", "Positive"),
@@ -1418,7 +1425,6 @@ IG_DOMAIN_SAMPLES = [
 
 
 def prep_sentiment_text(text: str) -> str:
-    """保留 Emoji 情绪信号 + 清洗 + Lemmatisation"""
     s = str(text)
     pos_tags = " ".join(["emojipos"] * sum(1 for ch in s if ch in POS_EMOJIS))
     neg_tags = " ".join(["emojineg"] * sum(1 for ch in s if ch in NEG_EMOJIS))
@@ -1434,7 +1440,6 @@ def load_sentiment_models():
         df_sent = df_sent.dropna(subset=[text_col, "sentiment"]).copy()
         df_sent["clean"] = df_sent[text_col].astype(str).apply(prep_sentiment_text)
 
-        # 拼入 IG 领域微调样本（重复 2 次让模型稳稳记住 IG 夸奖搭配）
         df_ig = pd.DataFrame(IG_DOMAIN_SAMPLES * 2, columns=["raw", "sentiment"])
         df_ig["clean"] = df_ig["raw"].apply(prep_sentiment_text)
 
@@ -1695,37 +1700,11 @@ def get_post_avatar_class(username: str) -> str:
         (s for s in st.session_state.stories if not s.get("is_you") and s["name"] == username),
         None,
     )
-    if story is None or story["id"] in st.session_state.seen_stories:
+    if story is None:
+        return "post-avatar no-ring"
+    if story["id"] in st.session_state.seen_stories:
         return "post-avatar grey-ring"
     return "post-avatar"
-
-def inject_story_avatar_css(stories, seen_ids):
-    rules = []
-    for s in stories:
-        is_grey = (s["id"] == 0) or (s["id"] in seen_ids)
-        ring = (
-            "linear-gradient(#D8D8D8, #D8D8D8)"
-            if is_grey
-            else "linear-gradient(45deg, #f09433 0%, #e6683c 25%, #dc2743 50%, #cc2366 75%, #bc1888 100%)"
-        )
-        valid = resolve_image_path(s.get("avatar_img", ""))
-        if valid:
-            uri = image_to_data_uri(valid)
-            rules.append(f"""
-            div.st-key-story_btn_{s['id']} button[data-testid="stBaseButton-secondary"] {{
-                background: url("{uri}") center/cover no-repeat padding-box, {ring} border-box !important;
-                color: transparent !important;
-            }}
-            """)
-        elif is_grey:
-            rules.append(f"""
-            div.st-key-story_btn_{s['id']} button[data-testid="stBaseButton-secondary"] {{
-                background: linear-gradient(#F4F4F4, #F4F4F4) padding-box, {ring} border-box !important;
-            }}
-            """)
-    if rules:
-        st.markdown(f"<style>{''.join(rules)}</style>", unsafe_allow_html=True)
-
 
 def render_post_media(image_paths, pid=None):
     if isinstance(image_paths, str):
@@ -2117,7 +2096,7 @@ if "posts" not in st.session_state or len(st.session_state.posts) < 6:
             ],
 
         },
-        # --- POST 4: MODEL 1 (Dict + Rule-Based) — 3张图 / 健身房 Mixed 心情 ---
+        # --- POST 4: MODEL 1 (Dict + Rule-Based) — 
         {
             "id": 4,
             "username": "stellang_0815",
@@ -2144,7 +2123,7 @@ if "posts" not in st.session_state or len(st.session_state.posts) < 6:
                 {"user": "ballbala_10", "avatar_img": "images/head14.jpeg", "text": "Sakit badan lepas leg day tu mmg tak tahan lah, jalan pun susah 😭", "show_lemma": False},
             ],
         },
-        # --- POST 5: MODEL 2 (spaCy + Rojak Rules) — 2张图 / 脚受伤 Negative 心情 ---
+        # --- POST 5: MODEL 2 (spaCy + Rojak Rules) — 
         {
             "id": 5,
             "username": "jiawenn_nn",
@@ -2171,7 +2150,7 @@ if "posts" not in st.session_state or len(st.session_state.posts) < 6:
                 {"user": "wygan_313", "avatar_img": "images/head16.jpeg", "text": "Get well soon! Nanti dah okay kita pergi makan sedap-sedap to cheer you up 🍜✨", "show_lemma": False},
             ],
         },
-        # --- POST 6: MODEL 3 (ByT5-small Fine-Tuned) — 4张图 / PV15 租房 Neutral 商家帖 ---
+        # --- POST 6: MODEL 3 (ByT5-small Fine-Tuned) —
         {
             "id": 6,
             "username": "rooms_kl",
