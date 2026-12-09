@@ -2171,7 +2171,7 @@ if "stories" not in st.session_state or len(st.session_state.stories) < 7:
         {"id": 1, "name": "britnchan", "initials": "BC", "avatar_img": "images/head2.jpeg", "is_you": False, "time": "2h", "image": "images/story1.jpg",
          "fallback_text": "Promo arini je! Beli 2 kopi dapat free cake, mmg berbaloi gila!",
          "liked": False, "comments": [
-             {"user": "jiemin_10", "avatar_img": "images/head1.jpeg", "text": "Wah looks so fun weh, running kat field with everyone!", "show_lemma": False},
+             {"user": "jiemin_10", "avatar_img": "images/head20.jpeg", "text": "Wah looks so fun weh, running kat field with everyone!", "show_lemma": False},
              {"user": "bell_lh", "avatar_img": "images/head3.jpeg", "text": "The sky is sooo nice lah, tapi looks super tiring haha.", "show_lemma": False},
          ]},
         {"id": 2, "name": "bell_lh", "initials": "BL", "avatar_img": "images/head3.jpeg", "is_you": False, "time": "4h", "image": "images/story2.jpg",
@@ -2192,7 +2192,7 @@ if "stories" not in st.session_state or len(st.session_state.stories) < 7:
         {"id": 5, "name": "stellang_0815", "initials": "SL", "avatar_img": "images/head12.jpeg", "is_you": False, "time": "11h", "image": "images/story4.jpeg",
          "fallback_text": "tertouched kakak2 belanja makanan",
          "liked": False, "comments": [
-             {"user": "jiemin_10", "avatar_img": "images/head1.jpeg", "text": "Nampak sedap gila weh, ajak la next time!", "show_lemma": False},
+             {"user": "jiemin_10", "avatar_img": "images/head20.jpeg", "text": "Nampak sedap gila weh, ajak la next time!", "show_lemma": False},
          ]},
         {"id": 6, "name": "yuen1379", "initials": "JK", "avatar_img": "images/head18.jpg", "is_you": False, "time": "14h", "image": "images/story6.jpg",
          "fallback_text": "Bosn abg blum pulang",
@@ -2212,7 +2212,7 @@ if "posts" not in st.session_state:
             "id": 1,
             "username": "jiemin_10",
             "avatar": "JM",
-            "avatar_img": "images/head1.jpeg",
+            "avatar_img": "images/head20.jpeg",
             "location": "The Exchange 106, TRX",
             "images": ["post1.jpeg", "images/post1_2.jpeg"],
             "model_type": "rule_dict",
@@ -2276,7 +2276,7 @@ if "posts" not in st.session_state:
             "show_lemma": False,
             "time": "Yesterday",
             "comments": [
-                {"user": "jiemin_10", "avatar_img": "images/head1.jpeg", "text": "Eh banana tu siapa ah? Paling steal the show lah 🤣", "show_lemma": False},
+                {"user": "jiemin_10", "avatar_img": "images/head20.jpeg", "text": "Eh banana tu siapa ah? Paling steal the show lah 🤣", "show_lemma": False},
                 {"user": "rouen_17", "avatar_img": "images/head4.jpeg", "text": "Book Prize?! Wah otak dia memang bukan calang-calang", "show_lemma": False},
                 {"user": "yandi_103", "avatar_img": "images/head7.jpeg", "text": "Haih, I wish I got the Book Prize too... study mati-mati pun tak dapat 😞", "show_lemma": False},
                 {"user": "jk2233", "avatar_img": "images/head9.jpeg", "text": "Kena frame gambar ni, memang legend!!", "show_lemma": False},
@@ -2330,7 +2330,7 @@ if "posts" not in st.session_state:
             "show_lemma": False,
             "time": "2 days ago",
             "comments": [
-                {"user": "jiemin_10", "avatar_img": "images/head1.jpeg", "text": "Alamak kesiannya! 😢 Cepat sembuh ya, jangan banyak jalan dulu rest kat rumah 🤍", "show_lemma": False},
+                {"user": "jiemin_10", "avatar_img": "images/head20.jpeg", "text": "Alamak kesiannya! 😢 Cepat sembuh ya, jangan banyak jalan dulu rest kat rumah 🤍", "show_lemma": False},
                 {"user": "bell_lh", "avatar_img": "images/head3.jpeg", "text": "Adui nampak sakit gila lutut tu 😭 Dah pergi klinik check x-ray ke belum?", "show_lemma": False},
                 {"user": "aisyah_my", "avatar_img": "images/head10.jpeg", "text": "Ubat sapu tu beli kat pharmacy mana? Memang berkesan ke untuk terseliuh? 🤔", "show_lemma": False},
                 {"user": "koweiwei4694", "avatar_img": "images/head11.jpeg", "text": "Take care weh! Nasib baik tak patah tulang, harap cepat baik and sihat balik soon 💪😊", "show_lemma": False},
@@ -2384,7 +2384,7 @@ if "posts" not in st.session_state:
             "show_lemma": False,
             "time": "4 days ago",
             "comments": [
-                {"user": "jiemin_10", "avatar_img": "images/head1.jpeg", "text": "Happy 20th birthday babe!! 🎂❤️ Stay pretty and happy selalu, love you lots! 🥰✨", "show_lemma": False},
+                {"user": "jiemin_10", "avatar_img": "images/head20.jpeg", "text": "Happy 20th birthday babe!! 🎂❤️ Stay pretty and happy selalu, love you lots! 🥰✨", "show_lemma": False},
                 {"user": "stellang_0815", "avatar_img": "images/head12.jpeg", "text": "Cantik gila the birthday cake and outfit! 😍 Enjoy your 20s weh! 🥳🥂", "show_lemma": False},
                 {"user": "britnchan", "avatar_img": "images/head2.jpeg", "text": "Happy birthday weinie! 🥳 Malam ni fun gila lah, tapi esok pagi ada 8am class confirm mengantuk nak mati 😅😭", "show_lemma": False},
                 {"user": "koweiwei4694", "avatar_img": "images/head11.jpeg", "text": "Ini restaurant kat mana ya? Birthday cake tu order dari bakery mana? 🤔", "show_lemma": False},
