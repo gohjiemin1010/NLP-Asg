@@ -988,7 +988,8 @@ div[class*="st-key-pop_reset_"] button {
     width: 100% !important;
     margin-top: 4px !important;
 }
-div[class*="st-key-pop_del_story_"] button {
+div[class*="st-key-pop_del_story_"] button,
+div[class*="st-key-del_post_"] button {
     background-color: #FCE8E6 !important;
     color: #C5221F !important;
     border-radius: 12px !important;
@@ -996,7 +997,7 @@ div[class*="st-key-pop_del_story_"] button {
     font-size: 12.5px !important;
     font-weight: 600 !important;
     width: 100% !important;
-    margin-top: 4px !important;
+    margin-top: 6px !important;
 }
 
 /* Subtle Story Prev / Next Arrows */
@@ -1403,7 +1404,7 @@ def lemmatise_by_model(text: str, model_type: str = "rule_dict") -> str:
 
 # --- SENTIMENT ANALYSIS MODELS (TF-IDF + LinearSVC & Logistic Regression from ipynb) ---
 POS_EMOJIS = set("😂🤣😊😍🥰😏🥳❤️👍🔥✨🙌👏🎉😆😁")
-NEG_EMOJIS = set("😞😢😭😡😤💔😔😩😫😣😒🙄")
+NEG_EMOJIS = set("😞😢😭😡😤💔😔😩😫😣😒🙄🥶")
 
 IG_DOMAIN_SAMPLES = [
     ("crazy nice lah view best gila awesome trip emojipos", "Positive"),
@@ -1863,13 +1864,18 @@ def inject_interactive_js():
             }
 
             const onContextMenu = function(e) {
-                const target = e.target.closest(".sentiment-target");
+                const el = e.target && e.target.nodeType === 1 ? e.target : (e.target ? e.target.parentElement : null);
+                const target = el ? el.closest(".sentiment-target") : null;
                 if (!target) {
                     popup.style.display = "none";
                     return;
                 }
                 e.preventDefault();
                 e.stopPropagation();
+
+                if (!doc.body.contains(popup)) {
+                    doc.body.appendChild(popup);
+                }
 
                 const label   = target.getAttribute("data-sentiment") || "Neutral";
                 const emoji   = target.getAttribute("data-emoji") || "😐";
@@ -1883,7 +1889,6 @@ def inject_interactive_js():
                 const lrColor = target.getAttribute("data-lr-color") || color;
                 const lrBdr   = target.getAttribute("data-lr-border") || bdr;
                 const model   = target.getAttribute("data-model") || "TF-IDF + LinearSVC & LogReg";
-
 
                 popup.innerHTML = `
                     <div style="font-size:10px; font-weight:700; text-transform:uppercase; letter-spacing:0.6px; color:#8E8E8E; margin-bottom:7px;">
@@ -1923,7 +1928,7 @@ def inject_interactive_js():
             let pressTime = 0;
 
             const pauseStory = (e) => {
-                if (e.target.closest(".story-tall-frame")) {
+                if (e.target && e.target.closest && e.target.closest(".story-tall-frame")) {
                     startX = e.clientX;
                     pressTime = Date.now();
                     const bar = doc.querySelector(".story-progress-fill");
@@ -1969,7 +1974,7 @@ def inject_interactive_js():
             };
 
             const onDblClick = (e) => {
-                const wrap = e.target.closest(".ig-media-wrap");
+                const wrap = e.target && e.target.closest ? e.target.closest(".ig-media-wrap") : null;
                 if (!wrap) return;
                 const heart = wrap.querySelector(".dbltap-heart");
                 if (heart) {
@@ -1986,16 +1991,6 @@ def inject_interactive_js():
                 }
             };
 
-            doc.addEventListener("contextmenu", onContextMenu, true);
-            doc.addEventListener("click", hidePopup, true);
-            doc.addEventListener("keydown", onKeyDown, true);
-            doc.addEventListener("scroll", hidePopup, true);
-            doc.addEventListener("pointerdown", pauseStory, true);
-            doc.addEventListener("pointerup", resumeStory, true);
-            doc.addEventListener("pointercancel", resumeStory, true);
-            doc.addEventListener("animationend", onAnimEnd, true);
-            doc.addEventListener("dblclick", onDblClick, true);
-            
             const syncBottomNav = () => {
                 const nav = doc.querySelector('div.st-key-ig_bottom_nav');
                 const box = doc.querySelector('.block-container');
@@ -2010,7 +2005,19 @@ def inject_interactive_js():
             const navTimer = setInterval(syncBottomNav, 200);
             window.parent.addEventListener("resize", syncBottomNav);
 
+            doc.addEventListener("contextmenu", onContextMenu, true);
+            doc.addEventListener("click", hidePopup, true);
+            doc.addEventListener("keydown", onKeyDown, true);
+            doc.addEventListener("scroll", hidePopup, true);
+            doc.addEventListener("pointerdown", pauseStory, true);
+            doc.addEventListener("pointerup", resumeStory, true);
+            doc.addEventListener("pointercancel", resumeStory, true);
+            doc.addEventListener("animationend", onAnimEnd, true);
+            doc.addEventListener("dblclick", onDblClick, true);
+
             doc.__igCleanup = () => {
+                clearInterval(navTimer);
+                window.parent.removeEventListener("resize", syncBottomNav);
                 doc.removeEventListener("contextmenu", onContextMenu, true);
                 doc.removeEventListener("click", hidePopup, true);
                 doc.removeEventListener("keydown", onKeyDown, true);
@@ -2020,7 +2027,6 @@ def inject_interactive_js():
                 doc.removeEventListener("pointercancel", resumeStory, true);
                 doc.removeEventListener("animationend", onAnimEnd, true);
                 doc.removeEventListener("dblclick", onDblClick, true);
-                window.parent.removeEventListener("resize", syncBottomNav);
             };
         } catch (err) {}
     })();
@@ -2394,14 +2400,35 @@ def open_profile_post_dialog(post_id: int):
         post["avatar"],
         css_class=get_post_avatar_class(post["username"]),
     )
-    st.markdown(
-        f'<div class="post-header">'
-        f'<div class="post-user-info">{p_avatar}'
-        f'<div><div class="post-username">{html.escape(post["username"])}</div>'
-        f'<div class="post-location">{html.escape(post["location"])}</div></div></div>'
-        f'<div class="{pill_cls}">{post["model_label"]}</div></div>',
-        unsafe_allow_html=True,
-    )
+    ph_left, ph_more = st.columns([5.3, 0.7], gap="small")
+    with ph_left:
+        st.markdown(
+            f'<div class="post-header">'
+            f'<div class="post-user-info">{p_avatar}'
+            f'<div><div class="post-username">{html.escape(post["username"])}</div>'
+            f'<div class="post-location">{html.escape(post["location"])}</div></div></div>'
+            f'<div class="{pill_cls}">{post["model_label"]}</div></div>',
+            unsafe_allow_html=True,
+        )
+    with ph_more:
+        with st.popover("⋯", use_container_width=True):
+            st.markdown('<div style="font-size:12.5px; font-weight:700; color:#111; margin-bottom:6px;">⚙️ Post Options</div>', unsafe_allow_html=True)
+            model_opts = ["rule_dict", "spacy", "byt5"]
+            new_m = st.selectbox(
+                "Switch Lemmatiser",
+                options=model_opts,
+                index=model_opts.index(post["model_type"]),
+                format_func=lambda x: MODEL_LABELS[x],
+                key=f"chg_mdl_prof_{post['id']}",
+            )
+            if new_m != post["model_type"]:
+                post["model_type"] = new_m
+                post["model_label"] = MODEL_LABELS[new_m]
+                st.rerun()
+            if post["username"] == CURRENT_USER:
+                if st.button(" Delete Post", key=f"del_post_prof_{post['id']}", use_container_width=True):
+                    st.session_state.posts = [p for p in st.session_state.posts if p["id"] != post["id"]]
+                    st.rerun()
     render_post_media(post["images"], post["id"])
     cap_attrs = sentiment_attrs(post["caption"])
     st.markdown(
@@ -2591,7 +2618,8 @@ if st.session_state.active_tab == "story":
                         }
                 elif not story["is_you"] and story["fallback_text"]:
                     full_text = story["fallback_text"]
-                    s_label, _ = predict_sentiment(full_text)
+                    s_label, s_model = predict_sentiment(full_text)
+                    short_sm = "LinearSVC" if "LinearSVC" in s_model else "Lexicon"
                     st.session_state.story_scan_result = {
                         "story_id": story["id"],
                         "overlays": [{
@@ -2602,6 +2630,7 @@ if st.session_state.active_tab == "story":
                         "engine": "Demo Text",
                         "model_label": MODEL_LABELS[story_model],
                         "sentiment": s_label,
+                        "sent_model": short_sm,
                     }
                 else:
                     st.session_state.story_scan_result = {"story_id": story["id"], "error": "Please upload a photo first."}
@@ -2647,7 +2676,7 @@ if st.session_state.active_tab == "story":
         sm_tag = res.get("sent_model", "LinearSVC")
         ar_badge_html = (
             f'<div class="story-ar-badge">'
-            f'✨ {res["model_label"]} · {s_meta["emoji"]} {res["sentiment"]}'
+            f'✨ {res["model_label"]} · {s_meta["emoji"]} {res["sentiment"]} ({sm_tag})'
             f'</div>'
         )
 
@@ -2787,7 +2816,28 @@ else:
                 f'<div class="post-location">{post["location"]}</div></div></div>'
                 f'<div class="{pill_cls}">{post["model_label"]}</div></div>'
             )
-            st.markdown(header_html, unsafe_allow_html=True)
+            ph_left, ph_more = st.columns([5.3, 0.7], gap="small")
+            with ph_left:
+                st.markdown(header_html, unsafe_allow_html=True)
+            with ph_more:
+                with st.popover("⋯", use_container_width=True):
+                    st.markdown('<div style="font-size:12.5px; font-weight:700; color:#111; margin-bottom:6px;">⚙️ Post Options</div>', unsafe_allow_html=True)
+                    model_opts = ["rule_dict", "spacy", "byt5"]
+                    new_m = st.selectbox(
+                        "Switch Lemmatiser",
+                        options=model_opts,
+                        index=model_opts.index(post["model_type"]),
+                        format_func=lambda x: MODEL_LABELS[x],
+                        key=f"chg_mdl_home_{pid}",
+                    )
+                    if new_m != post["model_type"]:
+                        post["model_type"] = new_m
+                        post["model_label"] = MODEL_LABELS[new_m]
+                        st.rerun()
+                    if post["username"] == CURRENT_USER:
+                        if st.button(" Delete Post", key=f"del_post_home_{pid}", use_container_width=True):
+                            st.session_state.posts = [p for p in st.session_state.posts if p["id"] != pid]
+                            st.rerun()
 
             render_post_media(post["images"], pid)
 
