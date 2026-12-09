@@ -193,7 +193,23 @@ div.st-key-story_btn_0 button::after {
     border-bottom: 1px solid #EFEFEF;
     margin: 8px 0 10px 0;
 }
-
+div.st-key-story_scroll_bar div[data-testid="stHorizontalBlock"] {
+    flex-wrap: nowrap !important;
+    overflow-x: auto !important;
+    overflow-y: hidden !important;
+    gap: 8px !important;
+    padding-bottom: 4px !important;
+    scrollbar-width: none !important;
+    -webkit-overflow-scrolling: touch !important;
+}
+div.st-key-story_scroll_bar div[data-testid="stHorizontalBlock"]::-webkit-scrollbar {
+    display: none !important;
+}
+div.st-key-story_scroll_bar div[data-testid="stColumn"] {
+    flex: 0 0 74px !important;
+    min-width: 74px !important;
+    max-width: 74px !important;
+}
 /* Clean Single-Row Upload Bar for Your Story */
 div[data-testid="stFileUploader"] {
     margin-bottom: 4px !important;
@@ -1892,11 +1908,22 @@ if "stories" not in st.session_state or "avatar_img" not in st.session_state.sto
          "liked": False, "comments": [
              {"user": "g_weinie", "avatar_img": "images/head6.jpeg", "text": "Kat mana this cafe? Nak try their coffee also lah!", "show_lemma": False},
          ]},
-        {"id": 4, "name": "tarumt", "initials": "TR", "avatar_img": "images/head8.png", "is_you": False, "time": "9h", "image": "images/story4.jpg",
+        {"id": 4, "name": "jk2233", "initials": "TR", "avatar_img": "images/head9.jpeg", "is_you": False, "time": "9h", "image": "images/story4.jpeg",
          "fallback_text": "Pls submit assignment before 5pm arini, jgn lupa check format!",
          "liked": False, "comments": [
-             {"user": "jk2233", "avatar_img": "images/head9.jpeg", "text": "Alamak almost forgot to submit, stress gila!", "show_lemma": False},
+             {"user": "koweiwei4694", "avatar_img": "images/head11.jpeg", "text": "Alamak almost forgot to submit, stress gila!", "show_lemma": False},
          ]},
+        {"id": 5, "name": "g_weinie", "initials": "GW", "avatar_img": "images/head6.jpeg", "is_you": False, "time": "11h", "image": "images/story5.jpg",
+         "fallback_text": "Makan malam kat Setapak dgn geng, mmg sedap gila lah!",
+         "liked": False, "comments": [
+             {"user": "jiemin_10", "avatar_img": "images/head1.jpeg", "text": "Nampak sedap gila weh, ajak la next time!", "show_lemma": False},
+         ]},
+        {"id": 6, "name": "jk2233", "initials": "JK", "avatar_img": "images/head9.jpeg", "is_you": False, "time": "14h", "image": "images/story6.jpg",
+         "fallback_text": "Late night study kat library, penat tapi kena habiskan assignment arini!",
+         "liked": False, "comments": [
+             {"user": "rouen_17", "avatar_img": "images/head4.jpeg", "text": "Fighting weh! Jangan lupa tidur cukup jugak.", "show_lemma": False},
+         ]},
+       
     ]
 else:
     for _s in st.session_state.stories:
@@ -1984,17 +2011,17 @@ if "posts" not in st.session_state or len(st.session_state.posts) < 6:
             ],
 
         },
-        # --- POST 4: MODEL 1 (Dict + Rule-Based) ---
+        # --- POST 4: MODEL 1 (Dict + Rule-Based) — 3张图 / 健身房 Mixed 心情 ---
         {
             "id": 4,
-            "username": "bell_lh",
-            "avatar": "BL",
-            "avatar_img": "images/head3.jpeg",
-            "location": "Gardens by the Bay, Singapore",
-            "images": ["images/post4.jpg"],
+            "username": "stellang_0815",
+            "avatar": "JM",
+            "avatar_img": "images/head12.jpeg",
+            "location": "Anytime Fitness, Setapak",
+            "images": ["images/post4.jpeg", "images/post4_2.jpeg", "images/post4_3.jpg"],
             "model_type": "rule_dict",
             "model_label": MODEL_LABELS["rule_dict"],
-            "caption": "Weekend short trip dgn family! Walking around Supertree Grove waktu malam mmg sejuk and cantik sangaaattt, rasa tak nak balik kerja tmr haha.",
+            "caption": "Gym life update! 🏋️‍♀️✨ Happy gila tengok badan makin fit and strong sekarang, tapi angkat heavy weights mmg penat nak mati 😭 Nak maintain physique pun susah and tiring gila lah, mixed feelings betul 😅💪",
             "likes": 204,
             "liked": False,
             "reposts": 5,
@@ -2003,21 +2030,25 @@ if "posts" not in st.session_state or len(st.session_state.posts) < 6:
             "show_lemma": False,
             "time": "1 day ago",
             "comments": [
-                {"user": "g_weinie", "avatar_img": "images/head6.jpeg", "text": "The night lights look soooo cantik lah, take more nice photos!", "show_lemma": False},
-                {"user": "yandi_103", "avatar_img": "images/head7.jpeg", "text": "Best gila, tapi hotel kat Singapore sekarang mahal sangat kan?", "show_lemma": False},
+                {"user": "g_weinie", "avatar_img": "images/head6.jpeg", "text": "Wah makin fit and cantik lah! 😍 Keep going, result dia mmg berbaloi sangat! 🔥", "show_lemma": False},
+                {"user": "britnchan", "avatar_img": "images/head2.jpeg", "text": "Respect weh 👏 tapi aku baru dengar heavy weights pun dah rasa penat and malas nak pergi gym 😂", "show_lemma": False},
+                {"user": "yandi_103", "avatar_img": "images/head7.jpeg", "text": "Betul tu, nak jaga diet dgn workout tiap minggu mmg stress and tiring gila 😩", "show_lemma": False},
+                {"user": "stellang0815", "avatar_img": "images/head12.jpeg", "text": "Ini gym kat mana ya? Monthly membership fee dia berapa ringgit? 🤔", "show_lemma": False},
+                {"user": "jk2233", "avatar_img": "images/head9.jpeg", "text": "Mantap lah! 💪 Lepas ni boleh join TARCIAN Run sekali confirm laju gila! 🙌", "show_lemma": False},
+                {"user": "ballbala_10", "avatar_img": "images/head14.jpeg", "text": "Sakit badan lepas leg day tu mmg tak tahan lah, jalan pun susah 😭", "show_lemma": False},
             ],
         },
-        # --- POST 5: MODEL 2 (spaCy + Rojak Rules) ---
+        # --- POST 5: MODEL 2 (spaCy + Rojak Rules) — 2张图 / 脚受伤 Negative 心情 ---
         {
             "id": 5,
             "username": "rouen_17",
             "avatar": "RE",
             "avatar_img": "images/head4.jpeg",
-            "location": "Petaling Street, Kuala Lumpur",
-            "images": ["images/post5.jpg"],
+            "location": "Kuang Eik Clinic, Muar",
+            "images": ["images/post5.jpeg", "images/post5_2.jpeg"],
             "model_type": "spacy",
             "model_label": MODEL_LABELS["spacy"],
-            "caption": "Cafe hopping kat Pasar Seni petang ni! Matcha latte dia kaw gila and pastries pun fresh, cuma parking kat sini mmg susah nak cari lah.",
+            "caption": "Sial betul hari ni 😭 Tengah jalan tadi tergelincir jatuh, lutut terus tercedera and kaki terseliuh teruk 🤕 Sekarang kena sapu ubat and makan painkiller je, sakit gila and mood terus down lah 😞💔",
             "likes": 95,
             "liked": False,
             "reposts": 2,
@@ -2026,31 +2057,39 @@ if "posts" not in st.session_state or len(st.session_state.posts) < 6:
             "show_lemma": False,
             "time": "2 days ago",
             "comments": [
-                {"user": "stellang0815", "avatar_img": "images/head12.jpeg", "text": "Drop the cafe name pls! I nak pergi try their matcha weekend ni.", "show_lemma": False},
-                {"user": "britnchan", "avatar_img": "images/head2.jpeg", "text": "Next time naik LRT je lah, tak payah pening cari parking kat town.", "show_lemma": False},
+                {"user": "jiemin_10", "avatar_img": "images/head1.jpeg", "text": "Alamak kesiannya! 😢 Cepat sembuh ya, jangan banyak jalan dulu rest kat rumah 🤍", "show_lemma": False},
+                {"user": "bell_lh", "avatar_img": "images/head3.jpeg", "text": "Adui nampak sakit gila lutut tu 😭 Dah pergi klinik check x-ray ke belum?", "show_lemma": False},
+                {"user": "aisyah_my", "avatar_img": "images/head10.jpeg", "text": "Ubat sapu tu beli kat pharmacy mana? Memang berkesan ke untuk terseliuh? 🤔", "show_lemma": False},
+                {"user": "koweiwei4694", "avatar_img": "images/head11.jpeg", "text": "Take care weh! Nasib baik tak patah tulang, harap cepat baik and sihat balik soon 💪😊", "show_lemma": False},
+                {"user": "enqi_103", "avatar_img": "images/head15.jpg", "text": "Aku pernah jatuh macam ni jugak dulu, memang pedih and susah nak tidur malam 😫", "show_lemma": False},
+                {"user": "wygan_313", "avatar_img": "images/head16.jpeg", "text": "Get well soon! Nanti dah okay kita pergi makan sedap-sedap to cheer you up 🍜✨", "show_lemma": False},
             ],
         },
-        # --- POST 6: MODEL 3 (ByT5-small Fine-Tuned) ---
+        # --- POST 6: MODEL 3 (ByT5-small Fine-Tuned) — 4张图 / PV15 租房 Neutral 商家帖 ---
         {
             "id": 6,
-            "username": "jiemin_10",
-            "avatar": "JM",
-            "avatar_img": "images/head1.jpeg",
-            "location": "KLCC Park, Kuala Lumpur",
-            "images": ["images/post6.jpg"],
+            "username": "rooms_kl",
+            "avatar": "PV",
+            //"avatar_img": "images/head8.png",
+            "location": "PV15 Platinum Lake Condo, Setapak",
+            "images": ["images/post6.jpeg", "images/post6_2.jpeg", "images/post6_3.jpeg", "images/post6_4.jpeg"],
             "model_type": "byt5",
             "model_label": MODEL_LABELS["byt5"],
-            "caption": "Morning jog kat KLCC before class starts! Cuaca harini berangin and best sangat, walaupun kaki dah penat gila tapi mood terus happy lah!",
+            "caption": "PV15 Setapak Room for Rent 🏢 Bilik available sekarang untuk student TAR UMT. High-speed Wi-Fi included, cleaning service 2 weeks sekali, and sewa dah termasuk bil air dan elektrik. Bawah condo ada banyak kedai makan dan sangat dekat dengan bus stop. DM for viewing.",
             "likes": 168,
             "liked": False,
-            "reposts": 4,
-            "shares": 22,
+            "reposts": 12,
+            "shares": 45,
             "saved": False,
             "show_lemma": False,
             "time": "3 days ago",
             "comments": [
-                {"user": "koweiwei4694", "avatar_img": "images/head11.jpeg", "text": "Rajin gila wake up early to jog, aku masih tidur kat bilik time tu haha.", "show_lemma": False},
-                {"user": "aisyah_my", "avatar_img": "images/head10.jpeg", "text": "Morning vibes kat KLCC mmg tenang and nice lah!", "show_lemma": False},
+                {"user": "stellang0815", "avatar_img": "images/head12.jpeg", "text": "Hi, master room or medium room yang available? Monthly rental berapa ya? 🤔", "show_lemma": False},
+                {"user": "koweiwei4694", "avatar_img": "images/head11.jpeg", "text": "Lokasi PV15 mmg best and convenient gila! 😍 Turun bawah je terus ada kedai makan dgn bus stop 👍", "show_lemma": False},
+                {"user": "ballbala_10", "avatar_img": "images/head14.jpeg", "text": "Harga sewa kat sini biasanya mahal sikit, tapi ok lah sebab dah include utilities dgn cleaning service 😅", "show_lemma": False},
+                {"user": "aisyah_my", "avatar_img": "images/head10.jpeg", "text": "Lift kat PV15 waktu pagi selalu jammed and tunggu lama sangat, stress nak pergi kelas 😤", "show_lemma": False},
+                {"user": "wygan_313", "avatar_img": "images/head16.jpeg", "text": "Ada parking lot sekali tak? And deposit kena bayar berapa bulan?", "show_lemma": False},
+                {"user": "britnchan", "avatar_img": "images/head2.jpeg", "text": "Bilik nampak bersih and luas lah! ✨ Sesuai sangat untuk student yang cari tempat selesa 😊", "show_lemma": False},
             ],
         },
     ]
@@ -2530,15 +2569,16 @@ else:
     if st.session_state.active_tab == "home":
         inject_story_avatar_css(st.session_state.stories, st.session_state.seen_stories)
 
-        s_cols = st.columns(5, gap="small")
-        for idx, s in enumerate(st.session_state.stories):
-            with s_cols[idx]:
-                if st.button(s["initials"], key=f"story_btn_{s['id']}"):
-                    st.session_state.active_story_id = s["id"]
-                    st.session_state.story_scan_result = None
-                    st.session_state.active_tab = "story"
-                    st.rerun()
-                st.markdown(f'<div class="story-name">{s["name"]}</div>', unsafe_allow_html=True)
+        with st.container(key="story_scroll_bar"):
+            s_cols = st.columns(5, gap="small")
+            for idx, s in enumerate(st.session_state.stories):
+                with s_cols[idx]:
+                    if st.button(s["initials"], key=f"story_btn_{s['id']}"):
+                        st.session_state.active_story_id = s["id"]
+                        st.session_state.story_scan_result = None
+                        st.session_state.active_tab = "story"
+                        st.rerun()
+                    st.markdown(f'<div class="story-name">{s["name"]}</div>', unsafe_allow_html=True)
 
         st.markdown('<div class="stories-divider"></div>', unsafe_allow_html=True)
 
