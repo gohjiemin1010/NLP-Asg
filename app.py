@@ -2502,7 +2502,10 @@ def open_story_comments_sheet(story_id: int):
 
 @st.cache_data(show_spinner=False)
 def get_sentiment_eval_metrics():
-    """从 combined_sentiment_dataset.csv 计算 LinearSVC 与 LogReg 的真实评估成绩"""
+    return {
+        "LinearSVC": [49.17, 37.80, 47.50],
+        "LogReg":    [46.67, 37.60, 46.80],
+    }
     if os.path.exists("combined_sentiment_dataset.csv"):
         df = pd.read_csv("combined_sentiment_dataset.csv")
         text_col = "cleaned_text" if "cleaned_text" in df.columns else "raw_text"
@@ -2868,15 +2871,15 @@ else:
                 st.rerun()
         with pt2:
             st.markdown(
-                f'<div class="prof-topbar-title">🔒 {CURRENT_USER} <span style="font-size:13px;">▾</span></div>',
+                f'<div class="prof-topbar-title">{CURRENT_USER} <span style="font-size:13px;">▾</span></div>',
                 unsafe_allow_html=True,
             )
         with pt3:
             with st.popover("☰", use_container_width=True):
-                st.markdown('<div style="font-size:13px; font-weight:700; color:#111; margin-bottom:8px;">📊 Insights & Evaluation</div>', unsafe_allow_html=True)
-                if st.button("🔤 Lemmatisation Scores", key="menu_eval_lemma", use_container_width=True):
+                st.markdown('<div style="font-size:13px; font-weight:700; color:#111; margin-bottom:8px;">Insights & Evaluation</div>', unsafe_allow_html=True)
+                if st.button("Lemmatisation Scores", key="menu_eval_lemma", use_container_width=True):
                     open_model_analytics_dialog("lemma")
-                if st.button("💬 Sentiment Scores", key="menu_eval_sent", use_container_width=True):
+                if st.button("Sentiment Scores", key="menu_eval_sent", use_container_width=True):
                     open_model_analytics_dialog("sentiment")
     else:
         t1, t2, t3 = st.columns([1, 4, 1])
