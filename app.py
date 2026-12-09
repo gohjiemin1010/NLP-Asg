@@ -2070,7 +2070,7 @@ if "posts" not in st.session_state or len(st.session_state.posts) < 6:
             "id": 6,
             "username": "rooms_kl",
             "avatar": "PV",
-            //"avatar_img": "images/head8.png",
+            #"avatar_img": "images/head8.png",
             "location": "PV15 Platinum Lake Condo, Setapak",
             "images": ["images/post6.jpeg", "images/post6_2.jpeg", "images/post6_3.jpeg", "images/post6_4.jpeg"],
             "model_type": "byt5",
