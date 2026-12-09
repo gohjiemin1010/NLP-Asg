@@ -2041,9 +2041,9 @@ if "posts" not in st.session_state or len(st.session_state.posts) < 6:
         # --- POST 5: MODEL 2 (spaCy + Rojak Rules) — 2张图 / 脚受伤 Negative 心情 ---
         {
             "id": 5,
-            "username": "rouen_17",
+            "username": "jiawenn_nn",
             "avatar": "RE",
-            "avatar_img": "images/head4.jpeg",
+            "avatar_img": "images/head17.jpeg",
             "location": "Kuang Eik Clinic, Muar",
             "images": ["images/post5.jpeg", "images/post5_2.jpeg"],
             "model_type": "spacy",
