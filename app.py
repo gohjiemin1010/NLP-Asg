@@ -2290,7 +2290,7 @@ if "posts" not in st.session_state:
             "username": "stellang_0815",
             "avatar": "JM",
             "avatar_img": "images/head12.jpeg",
-            "location": "Anytime Fitness, Setapak",
+            "location": "One Gym Room, Muar",
             "images": ["images/post4.jpeg", "images/post4_2.jpeg", "images/post4_3.jpg"],
             "model_type": "rule_dict",
             "model_label": MODEL_LABELS["rule_dict"],
