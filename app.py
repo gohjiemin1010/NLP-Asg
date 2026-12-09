@@ -2174,10 +2174,10 @@ if "stories" not in st.session_state or len(st.session_state.stories) < 7:
              {"user": "jiemin_10", "avatar_img": "images/head1.jpeg", "text": "Wah looks so fun weh, running kat field with everyone!", "show_lemma": False},
              {"user": "bell_lh", "avatar_img": "images/head3.jpeg", "text": "The sky is sooo nice lah, tapi looks super tiring haha.", "show_lemma": False},
          ]},
-        {"id": 2, "name": "stellang_0815", "initials": "SL", "avatar_img": "images/head12.jpeg", "is_you": False, "time": "11h", "image": "images/story4.jpeg",
-         "fallback_text": "tertouched kakak2 belanja makanan",
+        {"id": 2, "name": "stellang_0815", "initials": "SL", "avatar_img": "images/head12.jpeg", "is_you": False, "time": "4h", "image": "images/story2.jpg",
+         "fallback_text": "Malam ini walking bawah Supertree, the lights memang cantik gilaaa!",
          "liked": False, "comments": [
-             {"user": "jiemin_10", "avatar_img": "images/head1.jpeg", "text": "Nampak sedap gila weh, ajak la next time!", "show_lemma": False},
+             {"user": "britnchan", "avatar_img": "images/head2.jpeg", "text": "Supertree lights mmg cantik gila, enjoy your trip kat Singapore!", "show_lemma": False},
          ]},
         {"id": 3, "name": "rouen_17", "initials": "KF", "avatar_img": "images/head4.jpeg", "is_you": False, "time": "6h", "image": "images/story3.jpg",
          "fallback_text": "Bad day + hujan lebat = perfect combo Roti selamat, I yang tak selamat. Payung pun dah give up",
@@ -2189,10 +2189,10 @@ if "stories" not in st.session_state or len(st.session_state.stories) < 7:
          "liked": False, "comments": [
              {"user": "koweiwei4694", "avatar_img": "images/head11.jpeg", "text": "Alamak almost forgot to submit, stress gila!", "show_lemma": False},
          ]},
-        {"id": 5, "name": "bell_lh", "initials": "BL", "avatar_img": "images/head3.jpeg", "is_you": False, "time": "4h", "image": "images/story2.jpg",
-         "fallback_text": "Malam ini walking bawah Supertree, the lights memang cantik gilaaa!",
+        {"id": 5, "name": "bell_lh", "initials": "BL", "avatar_img": "images/head3.jpeg", "is_you": False, "time": "11h", "image": "images/story4.jpeg",
+         "fallback_text": "tertouched kakak2 belanja makanan",
          "liked": False, "comments": [
-             {"user": "britnchan", "avatar_img": "images/head2.jpeg", "text": "Supertree lights mmg cantik gila, enjoy your trip kat Singapore!", "show_lemma": False},
+             {"user": "jiemin_10", "avatar_img": "images/head1.jpeg", "text": "Nampak sedap gila weh, ajak la next time!", "show_lemma": False},
          ]},
         {"id": 6, "name": "yuen1379", "initials": "JK", "avatar_img": "images/head18.jpg", "is_you": False, "time": "14h", "image": "images/story6.jpg",
          "fallback_text": "Bosn abg blum pulang",
@@ -2684,7 +2684,6 @@ def open_story_comments_sheet(story_id: int):
 
 @st.cache_data(show_spinner=False)
 def get_sentiment_eval_metrics():
-    """与 Jupyter Final Test 保持完全一致的官方评估成绩"""
     return {
         "LinearSVC": [49.17, 37.80, 47.50],
         "LogReg":    [46.67, 37.60, 46.80],
@@ -2692,7 +2691,7 @@ def get_sentiment_eval_metrics():
 
 
 def render_ig_grouped_bar_svg(title: str, groups: list, metric_names: list, data_map: dict) -> str:
-    colors = ["#833AB4", "#E1306C", "#F77737"]  # IG 紫 / IG 粉 / IG 橙
+    colors = ["#833AB4", "#E1306C", "#F77737"]  
     W, H = 370, 235
     pad_l, pad_r, pad_t, pad_b = 32, 12, 22, 38
     plot_w = W - pad_l - pad_r
@@ -3260,12 +3259,12 @@ else:
     elif st.session_state.active_tab == "profile":
         if st.session_state.show_prof_drawer:
             with st.container(key="prof_right_drawer"):
-                st.markdown('<div style="font-size:12px; font-weight:700; color:#8E8E8E; text-transform:uppercase; letter-spacing:0.5px; margin-bottom:8px;">📊 Model Insights</div>', unsafe_allow_html=True)
-                if st.button("🔤 Lemmatisation Scores", key="menu_eval_lemma", use_container_width=True):
+                st.markdown('<div style="font-size:12px; font-weight:700; color:#8E8E8E; text-transform:uppercase; letter-spacing:0.5px; margin-bottom:8px;"> Model Insights</div>', unsafe_allow_html=True)
+                if st.button(" Lemmatisation Scores", key="menu_eval_lemma", use_container_width=True):
                     st.session_state.show_prof_drawer = False
                     st.session_state.analytics_dialog = "lemma"
                     st.rerun()
-                if st.button("💬 Sentiment Scores", key="menu_eval_sent", use_container_width=True):
+                if st.button(" Sentiment Scores", key="menu_eval_sent", use_container_width=True):
                     st.session_state.show_prof_drawer = False
                     st.session_state.analytics_dialog = "sentiment"
                     st.rerun()
