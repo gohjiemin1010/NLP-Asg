@@ -21,6 +21,13 @@ except ImportError:
     SPACY_AVAILABLE = False
 
 try:
+    import torch
+    from transformers import AutoTokenizer, AutoModelForSeq2SeqLM
+    BYT5_AVAILABLE = True
+except ImportError:
+    BYT5_AVAILABLE = False
+
+try:
     import cv2
     import easyocr
     EASYOCR_AVAILABLE = True
@@ -37,6 +44,10 @@ except ImportError:
 from sklearn.feature_extraction.text import TfidfVectorizer
 from sklearn.svm import LinearSVC
 from sklearn.pipeline import Pipeline
+
+# 如果把模型传到 Hugging Face Hub，把这里改成 "你的用户名/仓库名"
+BYT5_MODEL_PATH = "VickyGohhh/byt5-rojak-lemmatizer"
+CURRENT_USER = "jiemin_10"
 
 
 # ==============================================================================
@@ -298,7 +309,7 @@ div[data-testid="stFileUploaderDropzone"] button {
 }
 .story-media-wrap {
     position: relative;
-    display: inline-block;      /* shrink-wrap the image -> % positions are exact */
+    display: inline-block;
     max-width: 100%;
     line-height: 0;
 }
@@ -328,13 +339,10 @@ div[data-testid="stFileUploaderDropzone"] button {
     pointer-events: none;
 }
 
-/* IG Story Bottom Interaction Bar (Add comment pill + Like + Comment + Share) */
-/* 1. 彻底隐藏 "Press Enter to apply" */
 div[data-testid="InputInstructions"] {
     display: none !important;
 }
 
-/* 2. Story 底部栏全部严格 40px 居中对齐 */
 div[class*="st-key-story_bar_in_"] div[data-baseweb="input"] {
     border-radius: 22px !important;
     border: 1.5px solid #D8D8D8 !important;
@@ -366,7 +374,6 @@ div[class*="st-key-story_cm_open_"] button {
     padding: 0 !important;
     opacity: 0.85;
 }
-
 
 div[class*="st-key-liked_"] button,
 div[class*="st-key-unliked_"] button {
@@ -413,7 +420,7 @@ div[class*="st-key-story_liked_"] button::before {
     animation: igHeartPop 0.78s ease-out forwards;
 }
 
-/* Google Lens Style AR Overlay Pill Directly Covering Original Pill */
+/* Google Lens Style AR Overlay Pill */
 .ar-lemma-pill {
     position: absolute;
     box-sizing: border-box;
@@ -475,7 +482,7 @@ div[class*="st-key-story_liked_"] button::before {
     margin-bottom: 12px;
 }
 
-/* Adaptive Post Image Frame (No cropping for landscape/portrait!) */
+/* Adaptive Post Image Frame */
 .ig-carousel {
     display: flex;
     overflow-x: auto;
@@ -587,6 +594,16 @@ div[class*="st-key-story_liked_"] button::before {
     padding: 2px 8px;
     white-space: nowrap;
 }
+.model-pill-byt5 {
+    font-size: 10px;
+    font-weight: 600;
+    color: #5B21B6;
+    background-color: #F3E8FF;
+    border: 1px solid #DDD6FE;
+    border-radius: 12px;
+    padding: 2px 8px;
+    white-space: nowrap;
+}
 
 /* Missing Photo Placeholder */
 .img-placeholder {
@@ -642,6 +659,202 @@ div[class*="st-key-story_liked_"] button::before {
 .post-divider {
     border-bottom: 1px solid #EFEFEF;
     margin: 8px 0 12px 0;
+}
+
+/* ================= PROFILE PAGE STYLING (Matching Real IG) ================= */
+.prof-topbar-title {
+    font-size: 18px;
+    font-weight: 700;
+    color: #000000;
+    text-align: center;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 5px;
+}
+.prof-header-wrap {
+    display: flex;
+    align-items: center;
+    gap: 18px;
+    padding: 10px 4px 6px 4px;
+}
+.prof-avatar-box {
+    position: relative;
+    width: 78px;
+    height: 78px;
+    min-width: 78px;
+}
+.prof-avatar-circle {
+    width: 78px;
+    height: 78px;
+    border-radius: 50%;
+    overflow: hidden;
+    background: #F0F0F0;
+    border: 1.5px solid #E5E5E5;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 22px;
+    font-weight: 700;
+    color: #444;
+}
+.prof-avatar-circle img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    display: block;
+}
+.prof-avatar-plus {
+    position: absolute;
+    bottom: 0;
+    right: 0;
+    width: 22px;
+    height: 22px;
+    border-radius: 50%;
+    background: #000000;
+    color: #FFFFFF;
+    border: 2px solid #FFFFFF;
+    font-size: 14px;
+    font-weight: 700;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    line-height: 1;
+}
+.prof-stats-col {
+    flex: 1;
+}
+.prof-display-name {
+    font-size: 14px;
+    font-weight: 700;
+    color: #000000;
+    margin-bottom: 6px;
+}
+.prof-stats-row {
+    display: flex;
+    justify-content: space-between;
+    max-width: 225px;
+}
+.prof-stat-num {
+    font-size: 16px;
+    font-weight: 700;
+    color: #000000;
+    line-height: 1.15;
+}
+.prof-stat-lbl {
+    font-size: 12px;
+    color: #262626;
+}
+.prof-bio {
+    font-size: 13px;
+    color: #262626;
+    padding: 2px 4px 10px 4px;
+}
+div[class*="st-key-prof_btn_"] button {
+    background-color: #EFEFEF !important;
+    color: #000000 !important;
+    border-radius: 9px !important;
+    padding: 6px 10px !important;
+    font-size: 12.5px !important;
+    font-weight: 600 !important;
+    width: 100% !important;
+}
+div[class*="st-key-prof_btn_"] button:hover {
+    background-color: #E2E2E2 !important;
+    color: #000000 !important;
+}
+.prof-highlights {
+    display: flex;
+    gap: 16px;
+    padding: 12px 4px 10px 4px;
+    overflow-x: auto;
+}
+.prof-hl-item {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    width: 64px;
+    flex-shrink: 0;
+}
+.prof-hl-circle {
+    width: 60px;
+    height: 60px;
+    border-radius: 50%;
+    border: 1.5px solid #DBDBDB;
+    padding: 2px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    background: #FFFFFF;
+    font-size: 24px;
+    color: #262626;
+    overflow: hidden;
+}
+.prof-hl-circle img {
+    width: 100%;
+    height: 100%;
+    border-radius: 50%;
+    object-fit: cover;
+}
+.prof-hl-label {
+    font-size: 11px;
+    color: #262626;
+    margin-top: 4px;
+    text-align: center;
+    white-space: nowrap;
+}
+.prof-tabs-bar {
+    display: flex;
+    border-top: 1px solid #EFEFEF;
+    border-bottom: 1px solid #EFEFEF;
+    margin: 4px 0 8px 0;
+}
+.prof-tab-item {
+    flex: 1;
+    text-align: center;
+    padding: 8px 0;
+    font-size: 12px;
+    font-weight: 600;
+    color: #8E8E8E;
+}
+.prof-tab-item.active {
+    color: #000000;
+    border-bottom: 2px solid #000000;
+}
+.prof-grid-thumb {
+    width: 100%;
+    aspect-ratio: 1 / 1;
+    border-radius: 4px;
+    overflow: hidden;
+    background: #F4F4F4;
+    position: relative;
+    border: 1px solid #EFEFEF;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+}
+.prof-grid-thumb img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    display: block;
+}
+.prof-grid-badge {
+    position: absolute;
+    bottom: 4px;
+    left: 4px;
+    background: rgba(0,0,0,0.68);
+    color: #FFFFFF;
+    font-size: 9px;
+    font-weight: 600;
+    padding: 1px 5px;
+    border-radius: 6px;
+}
+div[class*="st-key-prof_open_"] button {
+    font-size: 11px !important;
+    color: #555555 !important;
+    padding: 2px 0 8px 0 !important;
+    width: 100% !important;
 }
 
 /* Force ALL Streamlit buttons & popovers to be borderless & transparent */
@@ -838,9 +1051,15 @@ div[data-testid="stDialog"] div[role="dialog"] {
 
 
 # ==============================================================================
-# 2. NLP BACKEND FROM IPYNB (Dictionary+Rule+NLTK, spaCy, Sentiment, OCR)
+# 2. NLP BACKEND FROM IPYNB (Dict+Rule+NLTK, spaCy, Fine-Tuned ByT5-small, Sentiment, OCR)
 # ==============================================================================
 PARTICLES = {"lah", "la", "meh", "lor", "hor", "weh", "kan"}
+
+MODEL_LABELS = {
+    "rule_dict": "Dict + Rule-Based (NLTK)",
+    "spacy": "spaCy + Rojak Rules",
+    "byt5": "ByT5-small (Fine-Tuned)",
+}
 
 
 def clean_text(text: str) -> str:
@@ -1018,8 +1237,57 @@ def lemmatise_spacy(text: str) -> str:
     return " ".join(token.lemma_ for token in doc if not token.is_punct and not token.is_space)
 
 
+# --- MODEL 3: FINE-TUNED ByT5-small (Loads local folder or Hugging Face Hub) ---
+@st.cache_resource(show_spinner=False)
+def load_byt5_model(model_path: str = BYT5_MODEL_PATH):
+    if not BYT5_AVAILABLE:
+        return None, None, None
+    # Load if local folder exists OR if user specified a Hugging Face repo ("user/repo")
+    is_local = os.path.isdir(model_path)
+    is_hf_repo = ("/" in model_path) and not os.path.exists(model_path)
+    if not is_local and not is_hf_repo:
+        return None, None, None
+    try:
+        device = "cuda" if torch.cuda.is_available() else "cpu"
+        tok = AutoTokenizer.from_pretrained(model_path)
+        mdl = AutoModelForSeq2SeqLM.from_pretrained(model_path).to(device)
+        mdl.eval()
+        return tok, mdl, device
+    except Exception:
+        return None, None, None
+
+
+byt5_tokenizer, byt5_model, byt5_device = load_byt5_model()
+
+
+def lemmatise_byt5(text: str) -> str:
+    if byt5_model is None or byt5_tokenizer is None:
+        return f"{lemmatise_spacy(text)}  [ByT5 fallback: put model files in '{BYT5_MODEL_PATH}/']"
+    try:
+        prefixed = "lemmatize: " + str(text).strip()
+        inputs = byt5_tokenizer(
+            prefixed,
+            return_tensors="pt",
+            truncation=True,
+            max_length=192,
+        ).to(byt5_device)
+        with torch.no_grad():
+            outputs = byt5_model.generate(
+                **inputs,
+                max_new_tokens=192,
+                num_beams=4,
+            )
+        return byt5_tokenizer.decode(outputs[0], skip_special_tokens=True).strip()
+    except Exception:
+        return lemmatise_spacy(text)
+
+
 def lemmatise_by_model(text: str, model_type: str = "rule_dict") -> str:
-    return lemmatise_spacy(text) if model_type == "spacy" else lemmatise_rule_based(text)
+    if model_type == "spacy":
+        return lemmatise_spacy(text)
+    if model_type == "byt5":
+        return lemmatise_byt5(text)
+    return lemmatise_rule_based(text)
 
 
 # --- SENTIMENT ANALYSIS MODEL (TF-IDF + LinearSVC from ipynb) ---
@@ -1070,14 +1338,12 @@ def predict_sentiment(text: str):
 
 # --- IMAGE TEXT EXTRACTOR (Clean Pill-Masked Tesseract OCR) ---
 def load_upright_rgb(source) -> Image.Image:
-    """Open + apply EXIF rotation (browsers do this, PIL does not)."""
     img = Image.open(source)
     img = ImageOps.exif_transpose(img)
     return img.convert("RGB")
 
 
 def find_caption_boxes(pil_img: Image.Image, max_side=640):
-    """Find big, solid, high-contrast text pills (white or black) like IG story captions."""
     W, H = pil_img.size
     scale = min(1.0, max_side / max(W, H))
     small = pil_img.resize((max(1, int(W * scale)), max(1, int(H * scale))), Image.Resampling.BILINEAR)
@@ -1086,8 +1352,8 @@ def find_caption_boxes(pil_img: Image.Image, max_side=640):
     mn, mx = arr.min(axis=2), arr.max(axis=2)
 
     masks = {
-        "light": mn > 220,          # white pill (dark text)
-        "dark":  mx < 55,           # black pill (light text)
+        "light": mn > 220,
+        "dark":  mx < 55,
     }
     boxes = []
     for kind, m in masks.items():
@@ -1110,8 +1376,8 @@ def find_caption_boxes(pil_img: Image.Image, max_side=640):
 
 
 def _clean_ocr_text(t: str) -> str:
-    t = re.sub(r"(?<![A-Za-z0-9])\|(?![A-Za-z0-9])", " I ", t)   # lone "|" is almost always "I"
-    t = re.sub(r"[^A-Za-z0-9'\s]", " ", t)                      # drop emoji / symbols / hyphens
+    t = re.sub(r"(?<![A-Za-z0-9])\|(?![A-Za-z0-9])", " I ", t)
+    t = re.sub(r"[^A-Za-z0-9'\s]", " ", t)
     toks = [w for w in t.split() if len(w) > 1 or w.lower() in {"i", "a"}]
     return " ".join(toks)
 
@@ -1137,11 +1403,9 @@ def _otsu(a: np.ndarray) -> int:
 
 
 def ocr_crop(crop: Image.Image, kind: str) -> str:
-    """Masks out sky/background corners outside stepped IG pills, then runs multi-line Tesseract (--psm 6)."""
     g_raw = ImageOps.grayscale(crop)
     arr = np.asarray(g_raw)
 
-    # Pad 2px False border so corners outside stepped 2-line pills are NEVER filled as holes!
     if kind == "dark":
         shell = np.pad(arr < 80, 2, mode="constant", constant_values=False)
         pill_mask = ndi.binary_fill_holes(ndi.binary_closing(shell, structure=np.ones((5, 5))))[2:-2, 2:-2]
@@ -1173,7 +1437,6 @@ def ocr_crop(crop: Image.Image, kind: str) -> str:
 
 
 def fit_font_px(text: str, box_w: float, box_h: float, pad=8, min_px=9, max_px=16):
-    """Biggest font size that fits `text` (wrapped) cleanly inside the pill box without clipping."""
     for fs in range(max_px, min_px - 1, -1):
         chars_per_line = max(1, int((box_w - 2 * pad) / (fs * 0.60)))
         lines = -(-len(text) // chars_per_line)
@@ -1262,7 +1525,6 @@ def render_avatar_html(avatar_path: str, fallback_initials: str, css_class: str 
 
 
 def inject_story_avatar_css(stories, seen_ids):
-    """Applies real avatar photos AND turns viewed Story rings grey (just like real IG!)."""
     rules = []
     for s in stories:
         is_grey = (s["id"] == 0) or (s["id"] in seen_ids)
@@ -1337,6 +1599,7 @@ def render_post_media(image_paths, pid=None):
         f'<div class="ig-dots">{dots_html}</div>',
         unsafe_allow_html=True,
     )
+
 
 # ==============================================================================
 # 2.6 JS INJECTORS (Right-Click Sentiment + Story Hold-to-Pause + Swipe/Auto-Next)
@@ -1414,7 +1677,6 @@ def inject_interactive_js():
             const hidePopup = () => { popup.style.display = "none"; };
             const onKeyDown = (e) => { if (e.key === "Escape") popup.style.display = "none"; };
 
-            // Story Hold-to-Pause + Swipe / Tap to Next/Prev Story + 10s Auto-Advance
             let startX = 0;
             let pressTime = 0;
 
@@ -1457,7 +1719,6 @@ def inject_interactive_js():
                 }
             };
             const onAnimEnd = (e) => {
-                // Do not auto-advance if user is currently viewing Story comments modal or typing
                 if (doc.querySelector('div[data-testid="stDialog"]')) return;
                 if (e.target && e.target.classList && e.target.classList.contains("story-progress-fill")) {
                     const nextBtn = doc.querySelector('div[class*="st-key-story_next_"] button');
@@ -1465,7 +1726,6 @@ def inject_interactive_js():
                 }
             };
 
-            // Double-click Post photo -> Pop heart animation + Like (won't unlike if already liked!)
             const onDblClick = (e) => {
                 const wrap = e.target.closest(".ig-media-wrap");
                 if (!wrap) return;
@@ -1525,7 +1785,7 @@ def sentiment_attrs(text: str) -> str:
 
 
 # ==============================================================================
-# 3. SESSION STATE (Stories, Seen Status & Posts — Your Exact Paths & Names)
+# 3. SESSION STATE (Stories + 6 Posts in Order: Dict -> spaCy -> ByT5 x 2)
 # ==============================================================================
 if "active_tab" not in st.session_state:
     st.session_state.active_tab = "home"
@@ -1535,6 +1795,8 @@ if "story_scan_result" not in st.session_state:
     st.session_state.story_scan_result = None
 if "seen_stories" not in st.session_state:
     st.session_state.seen_stories = set()
+if "profile_bio" not in st.session_state:
+    st.session_state.profile_bio = "☆☆☆"
 
 if "stories" not in st.session_state or "avatar_img" not in st.session_state.stories[0]:
     st.session_state.stories = [
@@ -1563,13 +1825,14 @@ if "stories" not in st.session_state or "avatar_img" not in st.session_state.sto
          ]},
     ]
 else:
-    # Safely backfill liked & comments if session_state already existed before update
     for _s in st.session_state.stories:
         _s.setdefault("liked", False)
         _s.setdefault("comments", [])
 
-if "posts" not in st.session_state or "avatar_img" not in st.session_state.posts[0]:
+# 6 Posts in exact model order: [rule_dict, spacy, byt5, rule_dict, spacy, byt5]
+if "posts" not in st.session_state or len(st.session_state.posts) < 6:
     st.session_state.posts = [
+        # --- POST 1: MODEL 1 (Dict + Rule-Based) ---
         {
             "id": 1,
             "username": "jiemin_10",
@@ -1578,7 +1841,7 @@ if "posts" not in st.session_state or "avatar_img" not in st.session_state.posts
             "location": "The Exchange 106, TRX",
             "images": ["post1.jpeg", "images/post1_2.jpeg"],
             "model_type": "rule_dict",
-            "model_label": "Dict + Rule-Based (NLTK)",
+            "model_label": MODEL_LABELS["rule_dict"],
             "caption": "Visited a fintech company on the 77th floor with the gang today! The KL view from up here is crazy nice lah, learned a lot from the sharing session too.",
             "likes": 149,
             "liked": False,
@@ -1586,7 +1849,7 @@ if "posts" not in st.session_state or "avatar_img" not in st.session_state.posts
             "shares": 34,
             "saved": False,
             "show_lemma": False,
-            "time": "5 hours ago",
+            "time": "2 hours ago",
             "comments": [
                 {"user": "jk2233", "avatar_img": "images/head9.jpeg", "text": "The view from 77th floor is insane weh, looks like such a fun and awesome trip!", "show_lemma": False},
                 {"user": "yandi_103", "avatar_img": "images/head7.jpeg", "text": "The KL view is sooo nice lah, tapi 77th floor looks scary high, I am afraid of heights!", "show_lemma": False},
@@ -1594,15 +1857,16 @@ if "posts" not in st.session_state or "avatar_img" not in st.session_state.posts
                 {"user": "ballbala_10", "avatar_img": "images/head14.jpeg", "text": "So jealous lah, I stuck doing assignments all day, really tired and stressed already.", "show_lemma": False},
             ],
         },
+        # --- POST 2: MODEL 2 (spaCy + Rojak Rules) ---
         {
             "id": 2,
             "username": "g_weinie",
-            "avatar": "JM",
+            "avatar": "GW",
             "avatar_img": "images/head6.jpeg",
             "location": "Chasing Sunset Cafe, Malacca",
             "images": ["images/post2.jpg", "images/post2_2.jpg"],
             "model_type": "spacy",
-            "model_label": "spaCy + Rojak Rules",
+            "model_label": MODEL_LABELS["spacy"],
             "caption": "Massive western platter sharing session dgn friends! Crispy fried chicken, aglio olio, cheesy wedges and iced drinks mmg sedap gila lah, brought my film camera too!",
             "likes": 182,
             "liked": False,
@@ -1610,7 +1874,7 @@ if "posts" not in st.session_state or "avatar_img" not in st.session_state.posts
             "shares": 27,
             "saved": False,
             "show_lemma": False,
-            "time": "8 hours ago",
+            "time": "5 hours ago",
             "comments": [
                 {"user": "britnchan", "avatar_img": "images/head2.jpeg", "text": "Omg the platter looks soooo sedap and crispy! Love the cute heart ketchup on the fries!", "show_lemma": False},
                 {"user": "bell_lh", "avatar_img": "images/head3.jpeg", "text": "Food looks great and tasty lah, cuma looks a bit oily and expensive for students haha.", "show_lemma": False},
@@ -1618,11 +1882,104 @@ if "posts" not in st.session_state or "avatar_img" not in st.session_state.posts
                 {"user": "aisyah_my", "avatar_img": "images/head10.jpeg", "text": "Went there last weekend, the queue was super long and the service was quite slow lah.", "show_lemma": False},
             ],
         },
+        # --- POST 3: MODEL 3 (ByT5-small Fine-Tuned) ---
+        {
+            "id": 3,
+            "username": "britnchan",
+            "avatar": "BC",
+            "avatar_img": "images/head2.jpeg",
+            "location": "TAR UMT Setapak, Kuala Lumpur",
+            "images": ["images/post3.jpg"],
+            "model_type": "byt5",
+            "model_label": MODEL_LABELS["byt5"],
+            "caption": "Finally finished our NLP presentation arini! Penat gilaaa preparing slides sampai midnight, tapi lega sangat bila lecturer kata our demo mmg nice lah!",
+            "likes": 126,
+            "liked": False,
+            "reposts": 4,
+            "shares": 19,
+            "saved": False,
+            "show_lemma": False,
+            "time": "8 hours ago",
+            "comments": [
+                {"user": "jiemin_10", "avatar_img": "images/head1.jpeg", "text": "Congrats team! Kita punya effort mmg berbaloi sangat lah!", "show_lemma": False},
+                {"user": "rouen_17", "avatar_img": "images/head4.jpeg", "text": "Lepas ni boleh pergi makan sedap2 kat Setapak to celebrate!", "show_lemma": False},
+                {"user": "jk2233", "avatar_img": "images/head9.jpeg", "text": "Wah jealous weh, my group still stuck debugging our code sampai sekarang.", "show_lemma": False},
+            ],
+        },
+        # --- POST 4: MODEL 1 (Dict + Rule-Based) ---
+        {
+            "id": 4,
+            "username": "bell_lh",
+            "avatar": "BL",
+            "avatar_img": "images/head3.jpeg",
+            "location": "Gardens by the Bay, Singapore",
+            "images": ["images/post4.jpg"],
+            "model_type": "rule_dict",
+            "model_label": MODEL_LABELS["rule_dict"],
+            "caption": "Weekend short trip dgn family! Walking around Supertree Grove waktu malam mmg sejuk and cantik sangaaattt, rasa tak nak balik kerja tmr haha.",
+            "likes": 204,
+            "liked": False,
+            "reposts": 5,
+            "shares": 41,
+            "saved": False,
+            "show_lemma": False,
+            "time": "1 day ago",
+            "comments": [
+                {"user": "g_weinie", "avatar_img": "images/head6.jpeg", "text": "The night lights look soooo cantik lah, take more nice photos!", "show_lemma": False},
+                {"user": "yandi_103", "avatar_img": "images/head7.jpeg", "text": "Best gila, tapi hotel kat Singapore sekarang mahal sangat kan?", "show_lemma": False},
+            ],
+        },
+        # --- POST 5: MODEL 2 (spaCy + Rojak Rules) ---
+        {
+            "id": 5,
+            "username": "rouen_17",
+            "avatar": "RE",
+            "avatar_img": "images/head4.jpeg",
+            "location": "Petaling Street, Kuala Lumpur",
+            "images": ["images/post5.jpg"],
+            "model_type": "spacy",
+            "model_label": MODEL_LABELS["spacy"],
+            "caption": "Cafe hopping kat Pasar Seni petang ni! Matcha latte dia kaw gila and pastries pun fresh, cuma parking kat sini mmg susah nak cari lah.",
+            "likes": 95,
+            "liked": False,
+            "reposts": 2,
+            "shares": 15,
+            "saved": False,
+            "show_lemma": False,
+            "time": "2 days ago",
+            "comments": [
+                {"user": "stellang0815", "avatar_img": "images/head12.jpeg", "text": "Drop the cafe name pls! I nak pergi try their matcha weekend ni.", "show_lemma": False},
+                {"user": "britnchan", "avatar_img": "images/head2.jpeg", "text": "Next time naik LRT je lah, tak payah pening cari parking kat town.", "show_lemma": False},
+            ],
+        },
+        # --- POST 6: MODEL 3 (ByT5-small Fine-Tuned) ---
+        {
+            "id": 6,
+            "username": "jiemin_10",
+            "avatar": "JM",
+            "avatar_img": "images/head1.jpeg",
+            "location": "KLCC Park, Kuala Lumpur",
+            "images": ["images/post6.jpg"],
+            "model_type": "byt5",
+            "model_label": MODEL_LABELS["byt5"],
+            "caption": "Morning jog kat KLCC before class starts! Cuaca harini berangin and best sangat, walaupun kaki dah penat gila tapi mood terus happy lah!",
+            "likes": 168,
+            "liked": False,
+            "reposts": 4,
+            "shares": 22,
+            "saved": False,
+            "show_lemma": False,
+            "time": "3 days ago",
+            "comments": [
+                {"user": "koweiwei4694", "avatar_img": "images/head11.jpeg", "text": "Rajin gila wake up early to jog, aku masih tidur kat bilik time tu haha.", "show_lemma": False},
+                {"user": "aisyah_my", "avatar_img": "images/head10.jpeg", "text": "Morning vibes kat KLCC mmg tenang and nice lah!", "show_lemma": False},
+            ],
+        },
     ]
 
 
 # ==============================================================================
-# 3.5 CALLBACKS & BOTTOM-SHEET COMMENTS DIALOGS (Updates In-Place, Never Closes!)
+# 3.5 CALLBACKS & DIALOGS (Comments Sheet + Profile Post Detail Sheet)
 # ==============================================================================
 def _toggle_post_cm_lemma(post_id: int, idx: int):
     post = next((p for p in st.session_state.posts if p["id"] == post_id), None)
@@ -1636,7 +1993,7 @@ def _add_post_cm(post_id: int, input_key: str):
         post = next((p for p in st.session_state.posts if p["id"] == post_id), None)
         if post:
             post["comments"].append({
-                "user": "jiemin_10",
+                "user": CURRENT_USER,
                 "avatar_img": "images/head1.jpeg",
                 "text": txt,
                 "show_lemma": False,
@@ -1656,7 +2013,7 @@ def _add_story_cm(story_id: int, input_key: str):
         story = next((s for s in st.session_state.stories if s["id"] == story_id), None)
         if story:
             story["comments"].append({
-                "user": "jiemin_10",
+                "user": CURRENT_USER,
                 "avatar_img": "images/head1.jpeg",
                 "text": txt,
                 "show_lemma": False,
@@ -1671,6 +2028,12 @@ def open_comments_sheet(post_id: int):
         return
 
     st.markdown('<div class="sheet-handle"></div><div class="sheet-title">Comments</div>', unsafe_allow_html=True)
+
+    if not post["comments"]:
+        st.markdown(
+            '<div style="text-align:center; color:#8E8E8E; font-size:13px; padding:18px 0;">No comments yet. Be the first to comment!</div>',
+            unsafe_allow_html=True,
+        )
 
     for idx, cm in enumerate(post["comments"]):
         avatar_html = render_avatar_html(cm.get("avatar_img", ""), cm["user"][:2].upper(), css_class="cm-avatar")
@@ -1724,6 +2087,40 @@ def open_comments_sheet(post_id: int):
             on_click=_add_post_cm,
             args=(post_id, in_key),
         )
+
+
+@st.dialog(" ", width="small")
+def open_profile_post_dialog(post_id: int):
+    post = next((p for p in st.session_state.posts if p["id"] == post_id), None)
+    if not post:
+        return
+    st.markdown('<div class="sheet-handle"></div><div class="sheet-title">Post</div>', unsafe_allow_html=True)
+    pill_cls = "model-pill-byt5" if post["model_type"] == "byt5" else "model-pill"
+    p_avatar = render_avatar_html(post.get("avatar_img", ""), post["avatar"], css_class="post-avatar")
+    st.markdown(
+        f'<div class="post-header">'
+        f'<div class="post-user-info">{p_avatar}'
+        f'<div><div class="post-username">{html.escape(post["username"])}</div>'
+        f'<div class="post-location">{html.escape(post["location"])}</div></div></div>'
+        f'<div class="{pill_cls}">{post["model_label"]}</div></div>',
+        unsafe_allow_html=True,
+    )
+    render_post_media(post["images"], post["id"])
+    cap_attrs = sentiment_attrs(post["caption"])
+    st.markdown(
+        f'<div class="post-caption sentiment-target" {cap_attrs}>'
+        f'<b>{html.escape(post["username"])}</b> {html.escape(post["caption"])}'
+        f'</div>',
+        unsafe_allow_html=True,
+    )
+    lemma_res = lemmatise_by_model(post["caption"], post["model_type"])
+    st.markdown(
+        f'<div class="lemma-output sentiment-target" {cap_attrs}>'
+        f'<div class="lemma-tag">Lemmatised ({post["model_label"]})</div>'
+        f'{html.escape(lemma_res)}</div>',
+        unsafe_allow_html=True,
+    )
+    st.caption(f"❤️ {post['likes']} likes  ·  💬 {len(post['comments'])} comments  ·  {post['time']}")
 
 
 @st.dialog(" ", width="small")
@@ -1795,7 +2192,7 @@ def open_story_comments_sheet(story_id: int):
 
 
 # ==============================================================================
-# 4. STORY VIEWER MODE (10s Bar + Swipe/Next Person + Pill-Masked OCR + Bottom Bar)
+# 4. STORY VIEWER MODE
 # ==============================================================================
 if st.session_state.active_tab == "story":
     stories_list = st.session_state.stories
@@ -1805,7 +2202,6 @@ if st.session_state.active_tab == "story":
     )
     story = stories_list[cur_idx]
 
-    # Mark this Story as seen so its ring turns grey on the Home Feed!
     if story["id"] != 0:
         st.session_state.seen_stories.add(story["id"])
 
@@ -1849,14 +2245,13 @@ if st.session_state.active_tab == "story":
 
     valid_story_img = None if story["is_you"] else resolve_image_path(story["image"])
 
-    # Sleek, minimalist ⋯ Popover Menu
     with sh_more:
         with st.popover("⋯", use_container_width=True):
             st.markdown('<div style="font-size:13px; font-weight:700; color:#111; margin-bottom:6px;">✨ Story Lens</div>', unsafe_allow_html=True)
             story_model = st.selectbox(
                 "Model",
-                options=["spacy", "rule_dict"],
-                format_func=lambda x: "spaCy + Rojak" if x == "spacy" else "Dict + Rule (NLTK)",
+                options=["spacy", "rule_dict", "byt5"],
+                format_func=lambda x: MODEL_LABELS[x],
                 label_visibility="collapsed",
             )
             with st.expander("Advanced", expanded=False):
@@ -1875,7 +2270,7 @@ if st.session_state.active_tab == "story":
                             "story_id": story["id"],
                             "overlays": overlays,
                             "engine": engine,
-                            "model_label": "spaCy + Rojak" if story_model == "spacy" else "Dict + Rule (NLTK)",
+                            "model_label": MODEL_LABELS[story_model],
                             "sentiment": s_label,
                         }
                     else:
@@ -1894,7 +2289,7 @@ if st.session_state.active_tab == "story":
                             "orig": full_text, "lemma": lemmatise_by_model(full_text, story_model),
                         }],
                         "engine": "Demo Text",
-                        "model_label": "spaCy + Rojak" if story_model == "spacy" else "Dict + Rule (NLTK)",
+                        "model_label": MODEL_LABELS[story_model],
                         "sentiment": s_label,
                     }
                 else:
@@ -1913,7 +2308,6 @@ if st.session_state.active_tab == "story":
             st.session_state.story_scan_result = None
             st.rerun()
 
-    # Build Google Lens AR Overlay directly on top of the Story image
     res = st.session_state.story_scan_result
     has_ar = bool(res and res.get("story_id") == story["id"] and res.get("overlays"))
 
@@ -1980,7 +2374,6 @@ if st.session_state.active_tab == "story":
     if res and res.get("story_id") == story["id"] and res.get("error"):
         st.warning(res["error"])
 
-    # --- AUTHENTIC IG STORY BOTTOM BAR (Add comment | Like | Comments | Share design) ---
     sb_in, sb_like, sb_cm, sb_share = st.columns([3.5, 0.55, 0.72, 0.50], gap="small")
     with sb_in:
         bar_in_key = f"story_bar_in_{story['id']}"
@@ -2007,7 +2400,6 @@ if st.session_state.active_tab == "story":
         if st.button(cm_btn_txt, icon=":material/chat_bubble:", key=f"story_cm_open_{story['id']}", use_container_width=True):
             open_story_comments_sheet(story["id"])
     with sb_share:
-        # Purely decorative Share / Forward icon (no action needed)
         st.markdown(
             '<div class="story-share-icon">'
             '<svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="#111111" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">'
@@ -2019,24 +2411,42 @@ if st.session_state.active_tab == "story":
 
 
 # ==============================================================================
-# 5. MAIN APP VIEW (Top Bar + Home / NLP Lab / Create + Bottom Bar)
+# 5. MAIN APP VIEW (Top Bar + Home / NLP Lab / Create / Profile + Bottom Bar)
 # ==============================================================================
 else:
-    t1, t2, t3 = st.columns([1, 4, 1])
-    with t1:
-        if st.button("", icon=":material/add:", key="top_plus", help="Create Post"):
-            st.session_state.active_tab = "create"
-            st.rerun()
-    with t2:
-        st.markdown('<div class="ig-logo">Instagram</div>', unsafe_allow_html=True)
-    with t3:
-        heart_svg = (
-            '<div style="display:flex; justify-content:flex-end; padding-top:4px;">'
-            '<svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#000000" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">'
-            '<path d="M20.84 4.61a5.5 5.5 0 0 0-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 0 0-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 0 0 0-7.78z"></path>'
-            '</svg></div>'
-        )
-        st.markdown(heart_svg, unsafe_allow_html=True)
+    # Different Top Bar for Profile vs Other Tabs
+    if st.session_state.active_tab == "profile":
+        pt1, pt2, pt3 = st.columns([1, 4, 1])
+        with pt1:
+            if st.button("", icon=":material/add:", key="prof_top_plus", help="Create Post"):
+                st.session_state.active_tab = "create"
+                st.rerun()
+        with pt2:
+            st.markdown(
+                f'<div class="prof-topbar-title">🔒 {CURRENT_USER} <span style="font-size:13px;">▾</span></div>',
+                unsafe_allow_html=True,
+            )
+        with pt3:
+            st.markdown(
+                '<div style="display:flex; justify-content:flex-end; font-size:20px; padding-right:4px;">☰</div>',
+                unsafe_allow_html=True,
+            )
+    else:
+        t1, t2, t3 = st.columns([1, 4, 1])
+        with t1:
+            if st.button("", icon=":material/add:", key="top_plus", help="Create Post"):
+                st.session_state.active_tab = "create"
+                st.rerun()
+        with t2:
+            st.markdown('<div class="ig-logo">Instagram</div>', unsafe_allow_html=True)
+        with t3:
+            heart_svg = (
+                '<div style="display:flex; justify-content:flex-end; padding-top:4px;">'
+                '<svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#000000" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">'
+                '<path d="M20.84 4.61a5.5 5.5 0 0 0-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 0 0-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 0 0 0-7.78z"></path>'
+                '</svg></div>'
+            )
+            st.markdown(heart_svg, unsafe_allow_html=True)
 
     # --- TAB 1: HOME FEED ---
     if st.session_state.active_tab == "home":
@@ -2056,7 +2466,7 @@ else:
 
         for post in st.session_state.posts:
             pid = post["id"]
-
+            pill_cls = "model-pill-byt5" if post["model_type"] == "byt5" else "model-pill"
             p_avatar = render_avatar_html(post.get("avatar_img", ""), post["avatar"], css_class="post-avatar")
             header_html = (
                 f'<div class="post-header">'
@@ -2064,13 +2474,12 @@ else:
                 f'{p_avatar}'
                 f'<div><div class="post-username">{post["username"]}</div>'
                 f'<div class="post-location">{post["location"]}</div></div></div>'
-                f'<div class="model-pill">{post["model_label"]}</div></div>'
+                f'<div class="{pill_cls}">{post["model_label"]}</div></div>'
             )
             st.markdown(header_html, unsafe_allow_html=True)
 
             render_post_media(post["images"], pid)
 
-            # Action Bar (Filled Red Heart ❤️ when Liked)
             a1, a2, a3, a4, spacer, a5 = st.columns([0.95, 0.72, 0.72, 0.85, 2.0, 0.45], gap="small")
             with a1:
                 if post["liked"]:
@@ -2123,22 +2532,24 @@ else:
 
             st.markdown('<div class="post-divider"></div>', unsafe_allow_html=True)
 
-    # --- TAB 2: NLP LAB ---
+    # --- TAB 2: NLP LAB (3-Model Live Comparison) ---
     elif st.session_state.active_tab == "word":
-        st.markdown('<div style="font-size:16px; font-weight:700; margin:10px 0 4px 0;">NLP Lab (Dict+Rule vs. spaCy)</div>', unsafe_allow_html=True)
-        st.caption("Compare both lemmatisation models and test Sentiment Analysis live.")
+        st.markdown('<div style="font-size:16px; font-weight:700; margin:10px 0 4px 0;">NLP Lab (3-Model Comparison)</div>', unsafe_allow_html=True)
+        st.caption("Compare Dict+Rule, spaCy Hybrid, Fine-Tuned ByT5-small, and Sentiment Analysis live.")
         text_input = st.text_input("Enter word or sentence", placeholder="e.g., Aku menyanyikan lagu kat rumah sangaaattt best lah!", label_visibility="collapsed")
         if text_input and text_input.strip():
             raw = text_input.strip()
             rule_out = lemmatise_rule_based(raw)
             spacy_out = lemmatise_spacy(raw)
+            byt5_out = lemmatise_byt5(raw)
             s_label, s_model = predict_sentiment(raw)
             s_meta = SENTIMENT_META.get(s_label, SENTIMENT_META["Neutral"])
 
             st.markdown(
                 f'<div style="background:#F8F9FA; border-radius:10px; padding:12px; margin-top:8px; font-size:13px;">'
-                f'<div class="lemma-tag">Dict + Rule-Based (NLTK)</div><div style="margin-bottom:8px; color:#000;">{html.escape(rule_out)}</div>'
-                f'<div class="lemma-tag">spaCy (en_core_web_sm + Rojak Rules)</div><div style="margin-bottom:8px; color:#000;">{html.escape(spacy_out)}</div>'
+                f'<div class="lemma-tag">1. Dict + Rule-Based (NLTK)</div><div style="margin-bottom:8px; color:#000;">{html.escape(rule_out)}</div>'
+                f'<div class="lemma-tag">2. spaCy (en_core_web_sm + Rojak Rules)</div><div style="margin-bottom:8px; color:#000;">{html.escape(spacy_out)}</div>'
+                f'<div class="lemma-tag" style="color:#5B21B6;">3. ByT5-small (Fine-Tuned Seq2Seq)</div><div style="margin-bottom:8px; color:#000;">{html.escape(byt5_out)}</div>'
                 f'<div class="lemma-tag">Sentiment Analysis ({s_model})</div>'
                 f'<span style="display:inline-block; background:{s_meta["bg"]}; color:{s_meta["color"]}; border:1px solid {s_meta["border"]}; border-radius:14px; padding:2px 10px; font-weight:700; font-size:12px;">'
                 f'{s_meta["emoji"]} {s_label}</span>'
@@ -2150,12 +2561,12 @@ else:
     elif st.session_state.active_tab == "create":
         st.markdown('<div style="font-size:16px; font-weight:700; margin:10px 0 4px 0;">New Post</div>', unsafe_allow_html=True)
         with st.form("new_post_form"):
-            username = st.text_input("Username", value="jiemin_10")
+            username = st.text_input("Username", value=CURRENT_USER)
             location = st.text_input("Location", value="Kuala Lumpur, Malaysia")
             model_choice = st.selectbox(
                 "Lemmatiser Model",
-                options=["spacy", "rule_dict"],
-                format_func=lambda x: "spaCy + Rojak Rules" if x == "spacy" else "Dict + Rule-Based (NLTK)",
+                options=["rule_dict", "spacy", "byt5"],
+                format_func=lambda x: MODEL_LABELS[x],
             )
             caption = st.text_area("Write a caption...", placeholder="Type a Bahasa Rojak caption...")
             uploaded_imgs = st.file_uploader("Upload Photos (select 1 or more)", type=["jpg", "jpeg", "png"], accept_multiple_files=True)
@@ -2174,13 +2585,13 @@ else:
 
                 st.session_state.posts.insert(0, {
                     "id": new_id,
-                    "username": username.strip() or "guest",
-                    "avatar": (username.strip()[:2] or "GU").upper(),
+                    "username": username.strip() or CURRENT_USER,
+                    "avatar": (username.strip()[:2] or "JM").upper(),
                     "avatar_img": "images/head1.jpeg",
                     "location": location.strip() or "Malaysia",
                     "images": saved_paths,
                     "model_type": model_choice,
-                    "model_label": "spaCy + Rojak Rules" if model_choice == "spacy" else "Dict + Rule-Based (NLTK)",
+                    "model_label": MODEL_LABELS[model_choice],
                     "caption": caption.strip(),
                     "likes": 1,
                     "liked": False,
@@ -2191,8 +2602,95 @@ else:
                     "time": "Just now",
                     "comments": [],
                 })
-                st.session_state.active_tab = "home"
+                st.session_state.active_tab = "profile"
                 st.rerun()
+
+    # --- TAB 4: PROFILE PAGE (Matching Your Real IG Screenshot) ---
+    elif st.session_state.active_tab == "profile":
+        my_posts = [p for p in st.session_state.posts if p["username"] == CURRENT_USER]
+        prof_img = resolve_image_path("images/head1.jpeg")
+        avatar_inner = f'<img src="{image_to_data_uri(prof_img)}" alt="JM"/>' if prof_img else "JM"
+
+        st.markdown(
+            f'<div class="prof-header-wrap">'
+            f'<div class="prof-avatar-box">'
+            f'<div class="prof-avatar-circle">{avatar_inner}</div>'
+            f'<div class="prof-avatar-plus">+</div>'
+            f'</div>'
+            f'<div class="prof-stats-col">'
+            f'<div class="prof-display-name">Jie Min</div>'
+            f'<div class="prof-stats-row">'
+            f'<div><div class="prof-stat-num">{len(my_posts)}</div><div class="prof-stat-lbl">posts</div></div>'
+            f'<div><div class="prof-stat-num">168</div><div class="prof-stat-lbl">followers</div></div>'
+            f'<div><div class="prof-stat-num">222</div><div class="prof-stat-lbl">following</div></div>'
+            f'</div></div></div>'
+            f'<div class="prof-bio">{html.escape(st.session_state.profile_bio)}</div>',
+            unsafe_allow_html=True,
+        )
+
+        pb1, pb2, pb3 = st.columns([2.2, 2.2, 1.5], gap="small")
+        with pb1:
+            with st.popover("Edit profile", use_container_width=True):
+                new_bio = st.text_input("Bio", value=st.session_state.profile_bio)
+                if st.button("Save Bio", key="save_bio_btn"):
+                    st.session_state.profile_bio = new_bio
+                    st.rerun()
+        with pb2:
+            st.button("Share profile", key="prof_btn_share", use_container_width=True)
+        with pb3:
+            if st.button("+ Post", key="prof_btn_new", use_container_width=True):
+                st.session_state.active_tab = "create"
+                st.rerun()
+
+        # Story Highlights Row
+        hl2_img = resolve_image_path("images/head2.jpeg")
+        hl3_img = resolve_image_path("images/head3.jpeg")
+        hl2_inner = f'<img src="{image_to_data_uri(hl2_img)}"/>' if hl2_img else "👨‍👩‍👧‍👦"
+        hl3_inner = f'<img src="{image_to_data_uri(hl3_img)}"/>' if hl3_img else "😊"
+
+        st.markdown(
+            f'<div class="prof-highlights">'
+            f'<div class="prof-hl-item"><div class="prof-hl-circle">+</div><div class="prof-hl-label">New</div></div>'
+            f'<div class="prof-hl-item"><div class="prof-hl-circle" style="background:#111;color:#fff;font-size:20px;">💿</div><div class="prof-hl-label">Music</div></div>'
+            f'<div class="prof-hl-item"><div class="prof-hl-circle">{hl2_inner}</div><div class="prof-hl-label">family\'s</div></div>'
+            f'<div class="prof-hl-item"><div class="prof-hl-circle">{hl3_inner}</div><div class="prof-hl-label">24\'</div></div>'
+            f'</div>'
+            f'<div class="prof-tabs-bar">'
+            f'<div class="prof-tab-item active">⊞ Posts</div>'
+            f'<div class="prof-tab-item">▷ Reels</div>'
+            f'<div class="prof-tab-item">⇄ Reposts</div>'
+            f'<div class="prof-tab-item">👤 Tagged</div>'
+            f'</div>',
+            unsafe_allow_html=True,
+        )
+
+        # 3-Column Post Grid of Your Own Posts
+        if not my_posts:
+            st.markdown(
+                '<div style="text-align:center; padding:34px 12px; color:#8E8E8E; font-size:13px;">'
+                '<div style="font-size:28px; margin-bottom:6px;">📷</div>'
+                'No posts yet. Tap <b>+ Post</b> above to share your first Bahasa Rojak post!'
+                '</div>',
+                unsafe_allow_html=True,
+            )
+        else:
+            for row_start in range(0, len(my_posts), 3):
+                cols = st.columns(3, gap="small")
+                for col_idx, p in enumerate(my_posts[row_start:row_start + 3]):
+                    with cols[col_idx]:
+                        first_img = resolve_image_path(p["images"][0]) if p["images"] else None
+                        short_tag = {"rule_dict": "Dict", "spacy": "spaCy", "byt5": "ByT5"}.get(p["model_type"], "NLP")
+                        if first_img:
+                            thumb_inner = f'<img src="{image_to_data_uri(first_img)}" alt="post"/>'
+                        else:
+                            thumb_inner = f'<div style="font-size:11px; color:#888; text-align:center; padding:6px;">{html.escape(p["location"][:18])}</div>'
+                        st.markdown(
+                            f'<div class="prof-grid-thumb">{thumb_inner}'
+                            f'<div class="prof-grid-badge">{short_tag}</div></div>',
+                            unsafe_allow_html=True,
+                        )
+                        if st.button("View", key=f"prof_open_{p['id']}", use_container_width=True):
+                            open_profile_post_dialog(p["id"])
 
     # --- INSTAGRAM BOTTOM NAVIGATION BAR ---
     st.markdown('<div class="bottom-nav-line"></div>', unsafe_allow_html=True)
@@ -2210,6 +2708,8 @@ else:
             st.session_state.active_tab = "word"
             st.rerun()
     with b5:
-        st.button("", icon=":material/person:", key="nav_profile", help="Profile", use_container_width=True)
+        if st.button("", icon=":material/person:", key="nav_profile", help="Profile", use_container_width=True):
+            st.session_state.active_tab = "profile"
+            st.rerun()
 
 inject_interactive_js()
