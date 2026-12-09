@@ -106,7 +106,7 @@ header {visibility: hidden;}
     border: 1px solid #DBDBDB;
     border-radius: 30px;
     box-shadow: 0 12px 35px rgba(0, 0, 0, 0.08);
-    padding: 12px 14px 76px 14px !important;
+    padding: 12px 14px 16px 14px !important;
     margin-top: 16px !important;
     margin-bottom: 24px !important;
 }
@@ -1058,22 +1058,10 @@ div[class*="st-key-story_modal_send_"] button {
     padding-top: 8px;
 }
 div.st-key-ig_bottom_nav {
-    position: fixed !important;
-    bottom: 0 !important;
-    left: 50%;
-    width: 430px;
-    max-width: 100vw !important;
-    box-sizing: border-box !important;
-    background-color: #FFFFFF !important;
     border-top: 1px solid #DBDBDB !important;
-    border-left: 1px solid #DBDBDB !important;
-    border-right: 1px solid #DBDBDB !important;
-    border-radius: 0 !important;
-    padding: 8px 10px 10px 10px !important;
-    margin: 0 !important;
-    z-index: 9999 !important;
-    box-shadow: 0 -4px 16px rgba(0, 0, 0, 0.06) !important;
-    transform: translateX(-50%);
+    margin-top: 12px !important;
+    padding-top: 8px !important;
+    width: 100% !important;
 }
 div.st-key-ig_bottom_nav div[data-testid="stHorizontalBlock"] {
     display: flex !important;
@@ -1832,14 +1820,17 @@ def render_post_media(image_paths, pid=None):
 # 2.6 JS INJECTORS (Right-Click Sentiment + Story Hold-to-Pause + Swipe/Auto-Next)
 # ==============================================================================
 def inject_interactive_js():
-    components.html("""
+    st.session_state._js_tick = st.session_state.get("_js_tick", 0) + 1
+    tick = st.session_state._js_tick
+    components.html(f"""
+    <!-- tick:{tick} -->
     <script>
-    (function() {
-        try {
+    (function() {{
+        try {{
             const doc = window.parent.document;
 
             let popup = doc.getElementById("ig-sentiment-popup");
-            if (!popup) {
+            if (!popup) {{
                 popup = doc.createElement("div");
                 popup.id = "ig-sentiment-popup";
                 popup.style.cssText = `
@@ -1857,25 +1848,25 @@ def inject_interactive_js():
                     pointer-events: auto;
                 `;
                 doc.body.appendChild(popup);
-            }
+            }}
 
-            if (doc.__igCleanup) {
+            if (doc.__igCleanup) {{
                 doc.__igCleanup();
-            }
+            }}
 
-            const onContextMenu = function(e) {
+            const onContextMenu = function(e) {{
                 const el = e.target && e.target.nodeType === 1 ? e.target : (e.target ? e.target.parentElement : null);
                 const target = el ? el.closest(".sentiment-target") : null;
-                if (!target) {
+                if (!target) {{
                     popup.style.display = "none";
                     return;
-                }
+                }}
                 e.preventDefault();
                 e.stopPropagation();
 
-                if (!doc.body.contains(popup)) {
+                if (!doc.body.contains(popup)) {{
                     doc.body.appendChild(popup);
-                }
+                }}
 
                 const label   = target.getAttribute("data-sentiment") || "Neutral";
                 const emoji   = target.getAttribute("data-emoji") || "😐";
@@ -1896,18 +1887,18 @@ def inject_interactive_js():
                     </div>
                     <div style="display:flex; align-items:center; justify-content:space-between; gap:8px; margin-bottom:6px;">
                         <span style="font-size:11px; font-weight:600; color:#555;">LinearSVC</span>
-                        <span style="display:inline-flex; align-items:center; gap:5px; background:${bg}; color:${color}; border:1px solid ${bdr}; border-radius:20px; padding:3px 10px; font-size:12.5px; font-weight:700;">
-                            <span>${emoji}</span><span>${label}</span>
+                        <span style="display:inline-flex; align-items:center; gap:5px; background:${{bg}}; color:${{color}}; border:1px solid ${{bdr}}; border-radius:20px; padding:3px 10px; font-size:12.5px; font-weight:700;">
+                            <span>${{emoji}}</span><span>${{label}}</span>
                         </span>
                     </div>
                     <div style="display:flex; align-items:center; justify-content:space-between; gap:8px;">
                         <span style="font-size:11px; font-weight:600; color:#555;">LogReg</span>
-                        <span style="display:inline-flex; align-items:center; gap:5px; background:${lrBg}; color:${lrColor}; border:1px solid ${lrBdr}; border-radius:20px; padding:3px 10px; font-size:12.5px; font-weight:700;">
-                            <span>${lrEmoji}</span><span>${lrDisp}</span>
+                        <span style="display:inline-flex; align-items:center; gap:5px; background:${{lrBg}}; color:${{lrColor}}; border:1px solid ${{lrBdr}}; border-radius:20px; padding:3px 10px; font-size:12.5px; font-weight:700;">
+                            <span>${{lrEmoji}}</span><span>${{lrDisp}}</span>
                         </span>
                     </div>
                     <div style="font-size:9.5px; color:#8E8E8E; margin-top:7px; border-top:1px solid #F0F0F0; padding-top:5px;">
-                        Backend: <b style="color:#555555;">${model}</b>
+                        Backend: <b style="color:#555555;">${{model}}</b>
                     </div>
                 `;
 
@@ -1919,91 +1910,80 @@ def inject_interactive_js():
                 if (top + rect.height > window.parent.innerHeight - 12) top = window.parent.innerHeight - rect.height - 12;
                 popup.style.left = Math.max(8, left) + "px";
                 popup.style.top  = Math.max(8, top) + "px";
-            };
+            }};
 
-            const hidePopup = () => { popup.style.display = "none"; };
-            const onKeyDown = (e) => { if (e.key === "Escape") popup.style.display = "none"; };
+            const hidePopup = () => {{ popup.style.display = "none"; }};
+            const onKeyDown = (e) => {{ if (e.key === "Escape") popup.style.display = "none"; }};
 
             let startX = 0;
             let pressTime = 0;
 
-            const pauseStory = (e) => {
-                if (e.target && e.target.closest && e.target.closest(".story-tall-frame")) {
+            const pauseStory = (e) => {{
+                const el = e.target && e.target.nodeType === 1 ? e.target : (e.target ? e.target.parentElement : null);
+                if (el && el.closest(".story-tall-frame")) {{
                     startX = e.clientX;
                     pressTime = Date.now();
                     const bar = doc.querySelector(".story-progress-fill");
                     const pill = doc.querySelector(".story-pause-pill");
                     if (bar) bar.style.animationPlayState = "paused";
                     if (pill) pill.style.display = "block";
-                }
-            };
-            const resumeStory = (e) => {
-                const frame = e.target && e.target.closest ? e.target.closest(".story-tall-frame") : null;
+                }}
+            }};
+            const resumeStory = (e) => {{
+                const el = e.target && e.target.nodeType === 1 ? e.target : (e.target ? e.target.parentElement : null);
+                const frame = el ? el.closest(".story-tall-frame") : null;
                 const bar = doc.querySelector(".story-progress-fill");
                 const pill = doc.querySelector(".story-pause-pill");
                 if (bar) bar.style.animationPlayState = "running";
                 if (pill) pill.style.display = "none";
 
-                if (frame) {
+                if (frame) {{
                     const dx = e.clientX - startX;
                     const heldMs = Date.now() - pressTime;
                     const nextBtn = doc.querySelector('div[class*="st-key-story_next_"] button');
                     const prevBtn = doc.querySelector('div[class*="st-key-story_prev_"] button');
 
-                    if (dx < -30 && nextBtn) {
+                    if (dx < -30 && nextBtn) {{
                         nextBtn.click();
-                    } else if (dx > 30 && prevBtn) {
+                    }} else if (dx > 30 && prevBtn) {{
                         prevBtn.click();
-                    } else if (heldMs < 240) {
+                    }} else if (heldMs < 240) {{
                         const rect = frame.getBoundingClientRect();
                         const relX = e.clientX - rect.left;
-                        if (relX > rect.width * 0.65 && nextBtn) {
+                        if (relX > rect.width * 0.65 && nextBtn) {{
                             nextBtn.click();
-                        } else if (relX < rect.width * 0.35 && prevBtn) {
+                        }} else if (relX < rect.width * 0.35 && prevBtn) {{
                             prevBtn.click();
-                        }
-                    }
-                }
-            };
-            const onAnimEnd = (e) => {
+                        }}
+                    }}
+                }}
+            }};
+            const onAnimEnd = (e) => {{
                 if (doc.querySelector('div[data-testid="stDialog"]')) return;
-                if (e.target && e.target.classList && e.target.classList.contains("story-progress-fill")) {
+                if (e.target && e.target.classList && e.target.classList.contains("story-progress-fill")) {{
                     const nextBtn = doc.querySelector('div[class*="st-key-story_next_"] button');
                     if (nextBtn) nextBtn.click();
-                }
-            };
+                }}
+            }};
 
-            const onDblClick = (e) => {
-                const wrap = e.target && e.target.closest ? e.target.closest(".ig-media-wrap") : null;
+            const onDblClick = (e) => {{
+                const el = e.target && e.target.nodeType === 1 ? e.target : (e.target ? e.target.parentElement : null);
+                const wrap = el ? el.closest(".ig-media-wrap") : null;
                 if (!wrap) return;
                 const heart = wrap.querySelector(".dbltap-heart");
-                if (heart) {
+                if (heart) {{
                     heart.classList.remove("pop");
                     void heart.offsetWidth;
                     heart.classList.add("pop");
-                }
+                }}
                 const pid = wrap.getAttribute("data-pid");
-                if (pid) {
-                    const unlikedBtn = doc.querySelector(`.st-key-unliked_${pid} button`);
-                    if (unlikedBtn) {
+                if (pid) {{
+                    const unlikedBtn = doc.querySelector(`.st-key-unliked_${{pid}} button`);
+                    if (unlikedBtn) {{
                         setTimeout(() => unlikedBtn.click(), 420);
-                    }
-                }
-            };
-
-            const syncBottomNav = () => {
-                const nav = doc.querySelector('div.st-key-ig_bottom_nav');
-                const box = doc.querySelector('.block-container');
-                if (nav && box) {
-                    const r = box.getBoundingClientRect();
-                    nav.style.setProperty("left", r.left + "px", "important");
-                    nav.style.setProperty("width", r.width + "px", "important");
-                    nav.style.setProperty("transform", "none", "important");
-                }
-            };
-            syncBottomNav();
-            const navTimer = setInterval(syncBottomNav, 200);
-            window.parent.addEventListener("resize", syncBottomNav);
+                    }}
+                }}
+            }};
 
             doc.addEventListener("contextmenu", onContextMenu, true);
             doc.addEventListener("click", hidePopup, true);
@@ -2015,9 +1995,7 @@ def inject_interactive_js():
             doc.addEventListener("animationend", onAnimEnd, true);
             doc.addEventListener("dblclick", onDblClick, true);
 
-            doc.__igCleanup = () => {
-                clearInterval(navTimer);
-                window.parent.removeEventListener("resize", syncBottomNav);
+            doc.__igCleanup = () => {{
                 doc.removeEventListener("contextmenu", onContextMenu, true);
                 doc.removeEventListener("click", hidePopup, true);
                 doc.removeEventListener("keydown", onKeyDown, true);
@@ -2027,12 +2005,11 @@ def inject_interactive_js():
                 doc.removeEventListener("pointercancel", resumeStory, true);
                 doc.removeEventListener("animationend", onAnimEnd, true);
                 doc.removeEventListener("dblclick", onDblClick, true);
-            };
-        } catch (err) {}
-    })();
+            }};
+        }} catch (err) {{}}
+    }})();
     </script>
     """, height=0)
-
 
 def sentiment_attrs(text: str) -> str:
     svc_label, lr_display, lr_label, model_name = predict_sentiment_both(text)
