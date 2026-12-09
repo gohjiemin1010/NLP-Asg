@@ -1053,7 +1053,7 @@ div[class*="st-key-story_modal_send_"] button {
     padding: 6px 8px !important;
 }
 
-/* Bottom Navigation Bar (Fixed at Bottom) */
+/* Bottom Navigation Bar */
 .bottom-nav-line {
     border-top: 1px solid #DBDBDB;
     margin-top: 8px;
@@ -1234,6 +1234,7 @@ MODEL_LABELS = {
     "spacy": "spaCy",
     "byt5": "ByT5-small",
 }
+
 
 def clean_text(text: str) -> str:
     if not isinstance(text, str):
@@ -2080,6 +2081,7 @@ def inject_interactive_js():
         </script>
         """, height=1)
 
+
 def sentiment_attrs(text: str) -> str:
     svc_label, lr_display, lr_label, model_name = predict_sentiment_both(text)
     s_meta = SENTIMENT_META.get(svc_label, SENTIMENT_META["Neutral"])
@@ -2097,6 +2099,7 @@ def sentiment_attrs(text: str) -> str:
         f'data-lr-border="{l_meta["border"]}" '
         f'data-model="{html.escape(model_name, quote=True)}"'
     )
+
 
 # ==============================================================================
 # 3. SESSION STATE (Stories + 6 Posts in Order: Dict -> spaCy -> ByT5 x 2)
@@ -2150,7 +2153,6 @@ if "stories" not in st.session_state or len(st.session_state.stories) < 7:
          "liked": False, "comments": [
              {"user": "rouen_17", "avatar_img": "images/head4.jpeg", "text": "Fighting weh! Jangan lupa tidur cukup jugak.", "show_lemma": False},
          ]},
-       
     ]
 else:
     for _s in st.session_state.stories:
@@ -2236,9 +2238,8 @@ if "posts" not in st.session_state or len(st.session_state.posts) < 6:
                 {"user": "enqi_103", "avatar_img": "images/head15.jpg", "text": "Banana squad funny gila 😂 tapi kenapa I tak ada kawan macam ni nak support graduation I 😢", "show_lemma": False},
                 {"user": "wygan_313", "avatar_img": "images/head16.jpeg", "text": "Photo ni ambil kat padang ke? Ada parking tak kat situ?", "show_lemma": False},
             ],
-
         },
-        # --- POST 4: MODEL 1 (Dict + Rule-Based) — 
+        # --- POST 4: MODEL 1 (Dict + Rule-Based) ---
         {
             "id": 4,
             "username": "stellang_0815",
@@ -2265,7 +2266,7 @@ if "posts" not in st.session_state or len(st.session_state.posts) < 6:
                 {"user": "ballbala_10", "avatar_img": "images/head14.jpeg", "text": "Sakit badan lepas leg day tu mmg tak tahan lah, jalan pun susah 😭", "show_lemma": False},
             ],
         },
-        # --- POST 5: MODEL 2 (spaCy + Rojak Rules) — 
+        # --- POST 5: MODEL 2 (spaCy + Rojak Rules) ---
         {
             "id": 5,
             "username": "jiawenn_nn",
@@ -2292,7 +2293,7 @@ if "posts" not in st.session_state or len(st.session_state.posts) < 6:
                 {"user": "wygan_313", "avatar_img": "images/head16.jpeg", "text": "Get well soon! Nanti dah okay kita pergi makan sedap-sedap to cheer you up 🍜✨", "show_lemma": False},
             ],
         },
-        # --- POST 6: MODEL 3 (ByT5-small Fine-Tuned) —
+        # --- POST 6: MODEL 3 (ByT5-small Fine-Tuned) ---
         {
             "id": 6,
             "username": "rooms_kl",
@@ -2475,7 +2476,7 @@ def open_profile_post_dialog(post_id: int):
                 post["model_label"] = MODEL_LABELS[new_m]
                 st.rerun()
             if post["username"] == CURRENT_USER:
-                if st.button(" Delete Post", key=f"del_post_prof_{post['id']}", use_container_width=True):
+                if st.button("🗑️ Delete Post", key=f"del_post_prof_{post['id']}", use_container_width=True):
                     st.session_state.posts = [p for p in st.session_state.posts if p["id"] != post["id"]]
                     st.rerun()
     render_post_media(post["images"], post["id"])
@@ -2562,6 +2563,7 @@ def open_story_comments_sheet(story_id: int):
             on_click=_add_story_cm,
             args=(story_id, s_in_key),
         )
+
 
 @st.cache_data(show_spinner=False)
 def get_sentiment_eval_metrics():
@@ -2674,6 +2676,7 @@ def open_model_analytics_dialog(view_type: str = "lemma"):
             '</div></div>',
             unsafe_allow_html=True,
         )
+
 
 inject_interactive_js()
 
@@ -2917,17 +2920,13 @@ else:
                 st.rerun()
         with pt2:
             st.markdown(
-                f'<div class="prof-topbar-title">{CURRENT_USER} <span style="font-size:13px;">▾</span></div>',
+                f'<div class="prof-topbar-title">🔒 {CURRENT_USER} <span style="font-size:13px;">▾</span></div>',
                 unsafe_allow_html=True,
             )
         with pt3:
-           
-            with st.popover("☰", use_container_width=True):
-                st.markdown('<div style="font-size:13px; font-weight:700; color:#111; margin-bottom:8px;">Insights & Evaluation</div>', unsafe_allow_html=True)
-                if st.button("Lemmatisation Scores", key="menu_eval_lemma", use_container_width=True):
-                    open_model_analytics_dialog("lemma")
-                if st.button("Sentiment Scores", key="menu_eval_sent", use_container_width=True):
-                    open_model_analytics_dialog("sentiment")
+            if st.button("☰", key="prof_top_menu_btn", help="Insights & Menu", use_container_width=True):
+                st.session_state.show_prof_drawer = not st.session_state.show_prof_drawer
+                st.rerun()
     else:
         t1, t2, t3 = st.columns([1, 4, 1])
         with t1:
@@ -3001,7 +3000,7 @@ else:
                         post["model_label"] = MODEL_LABELS[new_m]
                         st.rerun()
                     if post["username"] == CURRENT_USER:
-                        if st.button(" Delete Post", key=f"del_post_home_{pid}", use_container_width=True):
+                        if st.button("🗑️ Delete Post", key=f"del_post_home_{pid}", use_container_width=True):
                             st.session_state.posts = [p for p in st.session_state.posts if p["id"] != pid]
                             st.rerun()
 
@@ -3062,7 +3061,7 @@ else:
     # --- TAB 2: NLP LAB (3-Model Live Comparison) ---
     elif st.session_state.active_tab == "word":
         st.markdown('<div style="font-size:16px; font-weight:700; margin:10px 0 4px 0;">NLP Lab (3-Model Comparison)</div>', unsafe_allow_html=True)
-        st.caption("Compare Dict+Rule, spaCy Hybrid, Fine-Tuned ByT5-small, and Sentiment Analysis live.")
+        st.caption("Compare Rule + Dict, spaCy, ByT5-small, and Sentiment Analysis live.")
         text_input = st.text_input("Enter word or sentence", placeholder="e.g., Aku menyanyikan lagu kat rumah sangaaattt best lah!", label_visibility="collapsed")
         if text_input and text_input.strip():
             raw = text_input.strip()
@@ -3074,9 +3073,9 @@ else:
 
             st.markdown(
                 f'<div style="background:#F8F9FA; border-radius:10px; padding:12px; margin-top:8px; font-size:13px;">'
-                f'<div class="lemma-tag">1. Dict + Rule-Based (NLTK)</div><div style="margin-bottom:8px; color:#000;">{html.escape(rule_out)}</div>'
-                f'<div class="lemma-tag">2. spaCy (en_core_web_sm + Rojak Rules)</div><div style="margin-bottom:8px; color:#000;">{html.escape(spacy_out)}</div>'
-                f'<div class="lemma-tag" style="color:#5B21B6;">3. ByT5-small (Fine-Tuned Seq2Seq)</div><div style="margin-bottom:8px; color:#000;">{html.escape(byt5_out)}</div>'
+                f'<div class="lemma-tag">1. Rule + Dict</div><div style="margin-bottom:8px; color:#000;">{html.escape(rule_out)}</div>'
+                f'<div class="lemma-tag">2. spaCy</div><div style="margin-bottom:8px; color:#000;">{html.escape(spacy_out)}</div>'
+                f'<div class="lemma-tag" style="color:#5B21B6;">3. ByT5-small</div><div style="margin-bottom:8px; color:#000;">{html.escape(byt5_out)}</div>'
                 f'<div class="lemma-tag">Sentiment Analysis ({s_model})</div>'
                 f'<span style="display:inline-block; background:{s_meta["bg"]}; color:{s_meta["color"]}; border:1px solid {s_meta["border"]}; border-radius:14px; padding:2px 10px; font-weight:700; font-size:12px;">'
                 f'{s_meta["emoji"]} {s_label}</span>'
@@ -3141,14 +3140,21 @@ else:
     # --- TAB 4: PROFILE PAGE (Matching Your Real IG Screenshot) ---
     elif st.session_state.active_tab == "profile":
         if st.session_state.show_prof_drawer:
-                         with st.container(key="prof_right_drawer"):
-                                  st.markdown('<div style="font-size:12px; font-weight:700; color:#8E8E8E; text-transform:uppercase; letter-spacing:0.5px; margin-bottom:8px;">📊 Model Insights</div>', unsafe_allow_html=True)
-                                  if st.button("🔤 Lemmatisation Scores", key="menu_eval_lemma", use_container_width=True):
+            with st.container(key="prof_right_drawer"):
+                st.markdown('<div style="font-size:12px; font-weight:700; color:#8E8E8E; text-transform:uppercase; letter-spacing:0.5px; margin-bottom:8px;">📊 Model Insights</div>', unsafe_allow_html=True)
+                if st.button("🔤 Lemmatisation Scores", key="menu_eval_lemma", use_container_width=True):
                     st.session_state.show_prof_drawer = False
-                    open_model_analytics_dialog("lemma")
-                                  if st.button("💬 Sentiment Scores", key="menu_eval_sent", use_container_width=True):
+                    st.session_state.analytics_dialog = "lemma"
+                    st.rerun()
+                if st.button("💬 Sentiment Scores", key="menu_eval_sent", use_container_width=True):
                     st.session_state.show_prof_drawer = False
-                    open_model_analytics_dialog("sentiment")
+                    st.session_state.analytics_dialog = "sentiment"
+                    st.rerun()
+
+        if st.session_state.analytics_dialog:
+            _dlg_type = st.session_state.analytics_dialog
+            st.session_state.analytics_dialog = None
+            open_model_analytics_dialog(_dlg_type)
 
         my_posts = [p for p in st.session_state.posts if p["username"] == CURRENT_USER]
         prof_img = resolve_image_path("images/head1.jpeg")
@@ -3183,6 +3189,7 @@ else:
                 st.button("Share profile", key="prof_btn_share", use_container_width=True)
             with pb3:
                 if st.button("+ Post", key="prof_btn_new", use_container_width=True):
+                    st.session_state.show_prof_drawer = False
                     st.session_state.active_tab = "create"
                     st.rerun()
 
@@ -3223,7 +3230,7 @@ else:
                 for col_idx, p in enumerate(my_posts[row_start:row_start + 3]):
                     with cols[col_idx]:
                         first_img = resolve_image_path(p["images"][0]) if p["images"] else None
-                        short_tag = {"rule_dict": "Dict", "spacy": "spaCy", "byt5": "ByT5"}.get(p["model_type"], "NLP")
+                        short_tag = {"rule_dict": "Rule+Dict", "spacy": "spaCy", "byt5": "ByT5"}.get(p["model_type"], "NLP")
                         if first_img:
                             thumb_inner = f'<img src="{image_to_data_uri(first_img)}" alt="post"/>'
                         else:
@@ -3236,11 +3243,12 @@ else:
                         if st.button("View", key=f"prof_open_{p['id']}", use_container_width=True):
                             open_profile_post_dialog(p["id"])
 
-    # --- INSTAGRAM BOTTOM NAVIGATION BAR (Fixed at Bottom) ---
+    # --- INSTAGRAM BOTTOM NAVIGATION BAR ---
     with st.container(key="ig_bottom_nav"):
         b1, b2, b3, b4, b5 = st.columns(5, gap="small")
         with b1:
             if st.button("", icon=":material/home:", key="nav_home", help="Home", use_container_width=True):
+                st.session_state.show_prof_drawer = False
                 st.session_state.active_tab = "home"
                 st.rerun()
         with b2:
@@ -3249,9 +3257,11 @@ else:
             st.button("", icon=":material/send:", key="nav_dm", help="Messages", use_container_width=True)
         with b4:
             if st.button("", icon=":material/search:", key="nav_word", help="NLP Lab", use_container_width=True):
+                st.session_state.show_prof_drawer = False
                 st.session_state.active_tab = "word"
                 st.rerun()
         with b5:
             if st.button("", icon=":material/person:", key="nav_profile", help="Profile", use_container_width=True):
+                st.session_state.show_prof_drawer = False
                 st.session_state.active_tab = "profile"
                 st.rerun()
