@@ -1070,15 +1070,35 @@ div[class*="st-key-story_modal_send_"] button {
 }
 
 /* Bottom Navigation Bar */
+/* Bottom Navigation Bar */
+.block-container {
+    display: flex !important;
+    flex-direction: column !important;
+}
+.block-container > div:has(.st-key-ig_bottom_nav),
+.block-container > div:has(.st-key-ig_bottom_nav) > div[data-testid="stVerticalBlock"] {
+    flex: 1 1 auto !important;
+    display: flex !important;
+    flex-direction: column !important;
+}
+div[data-testid="stVerticalBlock"] > div:has(.st-key-ig_bottom_nav),
+div[data-testid="stVerticalBlock"] > .st-key-ig_bottom_nav {
+    margin-top: auto !important;
+}
 .bottom-nav-line {
     border-top: 1px solid #DBDBDB;
     margin-top: 8px;
     padding-top: 8px;
 }
 div.st-key-ig_bottom_nav {
+    position: sticky !important;
+    bottom: 0 !important;
+    background-color: #FFFFFF !important;
+    z-index: 100 !important;
     border-top: 1px solid #DBDBDB !important;
-    margin-top: 12px !important;
+    margin-top: auto !important;
     padding-top: 8px !important;
+    padding-bottom: 4px !important;
     width: 100% !important;
 }
 div.st-key-ig_bottom_nav div[data-testid="stHorizontalBlock"] {
@@ -3193,7 +3213,7 @@ else:
                 f'<div style="background:#F8F9FA; border-radius:10px; padding:12px; margin-top:8px; font-size:13px;">'
                 f'<div class="lemma-tag">1. Rule + Dict</div><div style="margin-bottom:8px; color:#000;">{html.escape(rule_out)}</div>'
                 f'<div class="lemma-tag">2. spaCy</div><div style="margin-bottom:8px; color:#000;">{html.escape(spacy_out)}</div>'
-                f'<div class="lemma-tag" style="color:#5B21B6;">3. ByT5-small</div><div style="margin-bottom:8px; color:#000;">{html.escape(byt5_out)}</div>'
+                f'<div class="lemma-tag">3. ByT5-small</div><div style="margin-bottom:8px; color:#000;">{html.escape(byt5_out)}</div>'
                 f'<div class="lemma-tag">Sentiment Analysis ({s_model})</div>'
                 f'<span style="display:inline-block; background:{s_meta["bg"]}; color:{s_meta["color"]}; border:1px solid {s_meta["border"]}; border-radius:14px; padding:2px 10px; font-weight:700; font-size:12px;">'
                 f'{s_meta["emoji"]} {s_label}</span>'
