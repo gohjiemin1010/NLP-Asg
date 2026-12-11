@@ -49,10 +49,8 @@ from sklearn.pipeline import Pipeline
 from sklearn.model_selection import train_test_split
 from sklearn.metrics import accuracy_score, f1_score
 
-# 如果把模型传到 Hugging Face Hub，把这里改成 "你的用户名/仓库名"
 BYT5_MODEL_PATH = "VickyGohhh/byt5-rojak-lemmatizer"
 CURRENT_USER = "jiemin_10"
-
 
 # ==============================================================================
 # 1. PAGE CONFIG (Real Instagram Logo Icon) & AUTHENTIC INSTAGRAM LIGHT MODE CSS
@@ -2596,7 +2594,7 @@ def open_profile_post_dialog(post_id: int):
                 post["model_label"] = MODEL_LABELS[new_m]
                 st.rerun()
             if post["username"] == CURRENT_USER:
-                if st.button("🗑️ Delete Post", key=f"del_post_prof_{post['id']}", use_container_width=True):
+                if st.button("Delete Post", key=f"del_post_prof_{post['id']}", use_container_width=True):
                     st.session_state.posts = [p for p in st.session_state.posts if p["id"] != post["id"]]
                     st.rerun()
     render_post_media(post["images"], post["id"])
