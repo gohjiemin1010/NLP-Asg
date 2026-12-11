@@ -3205,6 +3205,7 @@ else:
             spacy_out = lemmatise_spacy(raw)
             byt5_out = lemmatise_byt5(raw)
             s_label, s_model = predict_sentiment(raw)
+            best_s_model = "TF-IDF + LinearSVC (Lemmatised)" if "LinearSVC" in s_model else s_model
             s_meta = SENTIMENT_META.get(s_label, SENTIMENT_META["Neutral"])
 
             st.markdown(
