@@ -3197,7 +3197,7 @@ else:
     # --- TAB 2: NLP LAB (3-Model Live Comparison) ---
     elif st.session_state.active_tab == "word":
         st.markdown('<div style="font-size:16px; font-weight:700; margin:10px 0 4px 0;">NLP Lab (3-Model Comparison)</div>', unsafe_allow_html=True)
-        st.caption("Compare Rule + Dict, spaCy, ByT5-small, and Sentiment Analysis live.")
+        st.caption("Compare Rule + Dict, spaCy, ByT5-small, and Sentiment Analysis.")
         text_input = st.text_input("Enter word or sentence", placeholder="e.g., Aku menyanyikan lagu kat rumah sangaaattt best lah!", label_visibility="collapsed")
         if text_input and text_input.strip():
             raw = text_input.strip()
@@ -3212,7 +3212,7 @@ else:
                 f'<div class="lemma-tag">1. Rule + Dict</div><div style="margin-bottom:8px; color:#000;">{html.escape(rule_out)}</div>'
                 f'<div class="lemma-tag">2. spaCy</div><div style="margin-bottom:8px; color:#000;">{html.escape(spacy_out)}</div>'
                 f'<div class="lemma-tag">3. ByT5-small</div><div style="margin-bottom:8px; color:#000;">{html.escape(byt5_out)}</div>'
-                f'<div class="lemma-tag">Sentiment Analysis ({s_model})</div>'
+                f'<div class="lemma-tag">Sentiment Analysis ({best_s_model})</div>'
                 f'<span style="display:inline-block; background:{s_meta["bg"]}; color:{s_meta["color"]}; border:1px solid {s_meta["border"]}; border-radius:14px; padding:2px 10px; font-weight:700; font-size:12px;">'
                 f'{s_meta["emoji"]} {s_label}</span>'
                 f'</div>',
